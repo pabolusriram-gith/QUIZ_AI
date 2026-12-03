@@ -423,7 +423,7 @@ class GeminiProvider(BaseAIProvider):
         }
         
         is_gemini_model = model_name and ("gemini" in model_name.lower())
-        chosen_model = model_name.strip() if is_gemini_model else "gemini-2.5-flash"
+        chosen_model = model_name.strip() if is_gemini_model else "gemini-3.5-flash-lite"
         model = genai.GenerativeModel(
             model_name=chosen_model,
             generation_config=generation_config,
@@ -544,7 +544,7 @@ class GroqProvider(BaseAIProvider):
             k in model_name.lower()
             for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek", "allam", "orpheus")
         )
-        chosen_model = model_name.strip() if is_groq_model else "llama-3.3-70b-versatile"
+        chosen_model = model_name.strip() if is_groq_model else "openai/gpt-oss-120b"
         client = AsyncOpenAI(
             api_key=settings.GROQ_API_KEY,
             base_url="https://api.groq.com/openai/v1"

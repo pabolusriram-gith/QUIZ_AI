@@ -379,9 +379,24 @@ async def save_quiz_progress(
                     detail="Time expired. Submissions are closed for this question."
                 )
             
-        # Merge analytics and updates
+        # Merge analytics and updates while preserving prior live-graded flags
+        existing_analytics = dict(attempt.question_analytics or {})
+        merged_analytics = {}
+        for qk, qv in (payload.question_analytics or {}).items():
+            prev_entry = existing_analytics.get(qk)
+            entry = dict(qv) if isinstance(qv, dict) else {}
+            if isinstance(prev_entry, dict):
+                if "graded" in prev_entry:
+                    entry.setdefault("graded", prev_entry["graded"])
+                if "correct" in prev_entry:
+                    entry.setdefault("correct", prev_entry["correct"])
+            merged_analytics[qk] = entry
+        for qk, prev_entry in existing_analytics.items():
+            if qk not in merged_analytics:
+                merged_analytics[qk] = prev_entry
+
         attempt.answers = payload.answers
-        attempt.question_analytics = payload.question_analytics
+        attempt.question_analytics = merged_analytics
         attempt.time_spent_seconds = payload.time_spent_seconds
         attempt.tab_switch_count += payload.tab_switch_count
         attempt.fullscreen_exit_count += payload.fullscreen_exit_count
@@ -404,11 +419,18 @@ async def save_quiz_progress(
         if game_session:
             # Check current question
             quiz_res = await db.execute(
-                select(Quiz).where(Quiz.id == id).options(selectinload(Quiz.questions))
+                select(Quiz).where(Quiz.id == id).options(selectinload(Quiz.questions).selectinload(Question.options))
             )
             quiz = quiz_res.scalar_one_or_none()
-            if quiz and game_session.current_question_index < len(quiz.questions):
-                current_q = quiz.questions[game_session.current_question_index]
+            session_q_ids = parse_id_list(game_session.randomized_question_ids) if game_session else []
+            current_q = None
+            if quiz:
+                if session_q_ids and game_session.current_question_index < len(session_q_ids):
+                    target_qid = session_q_ids[game_session.current_question_index]
+                    current_q = next((q for q in quiz.questions if str(q.id) == target_qid), None)
+                if current_q is None and game_session.current_question_index < len(quiz.questions):
+                    current_q = quiz.questions[game_session.current_question_index]
+            if quiz and current_q:
                 current_q_id_str = str(current_q.id)
                 
                 # If they have selected choices for the current question
@@ -453,6 +475,14 @@ async def save_quiz_progress(
                         q_analytics["correct"] = is_correct
                         q_analytics["graded"] = True
                         attempt.question_analytics[current_q_id_str] = q_analytics
+
+                        total_qs_in_quiz = len(session_q_ids) if session_q_ids else len(quiz.questions)
+                        if total_qs_in_quiz > 0:
+                            correct_so_far = sum(
+                                1 for v in attempt.question_analytics.values()
+                                if isinstance(v, dict) and v.get("correct") is True
+                            )
+                            attempt.percentage = round((correct_so_far / total_qs_in_quiz) * 100.0, 2)
                         
                         from sqlalchemy.orm.attributes import flag_modified
                         flag_modified(attempt, "question_analytics")

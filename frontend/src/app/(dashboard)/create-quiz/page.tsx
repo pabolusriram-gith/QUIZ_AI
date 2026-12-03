@@ -2390,9 +2390,9 @@ function CreateQuizContent() {
                       onChange={(e) => setAiModel(e.target.value)}
                       placeholder={
                         aiProvider === "groq" 
-                          ? "e.g. llama-3.3-70b-versatile" 
+                          ? "e.g. openai/gpt-oss-120b" 
                           : aiProvider === "gemini"
-                          ? "e.g. gemini-2.5-flash" 
+                          ? "e.g. gemini-3.5-flash-lite" 
                           : "Leave blank for default"
                       }
                       className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"

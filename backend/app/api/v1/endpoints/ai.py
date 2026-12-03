@@ -942,7 +942,7 @@ async def enhance_prompt(
             from app.core.ai_providers import execute_resilient_raw_call
             async def run_gemini():
                 genai.configure(api_key=settings.GEMINI_API_KEY)
-                gemini_model = model_name.strip() if (model_name and "gemini" in model_name.lower()) else "gemini-2.5-flash"
+                gemini_model = model_name.strip() if (model_name and "gemini" in model_name.lower()) else "gemini-3.5-flash-lite"
                 model = genai.GenerativeModel(
                     model_name=gemini_model,
                     system_instruction=system_instruction
@@ -975,7 +975,7 @@ async def enhance_prompt(
                     k in model_name.lower()
                     for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek")
                 )
-                groq_model = model_name.strip() if is_groq_model else "llama-3.3-70b-versatile"
+                groq_model = model_name.strip() if is_groq_model else "openai/gpt-oss-120b"
                 response = await client.chat.completions.create(
                     model=groq_model,
                     messages=[

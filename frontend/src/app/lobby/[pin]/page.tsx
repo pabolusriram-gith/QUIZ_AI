@@ -167,10 +167,14 @@ export default function HostLobbyPage() {
     }
   }, [pin]);
 
-  // Load analytics when quiz is finished
+  // Load analytics when quiz is finished (with one follow-up refresh while student auto-submits settle)
   useEffect(() => {
     if (session?.status !== "finished" || !pin) return;
     fetchAnalytics();
+    const settleTimer = setTimeout(() => {
+      api.get(`/sessions/${pin}/analytics`).then((res) => setAnalytics(res.data)).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(settleTimer);
   }, [session?.status, pin, fetchAnalytics]);
 
   // Establish WebSocket connection
@@ -656,7 +660,9 @@ export default function HostLobbyPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Class Average</span>
-                <span className="text-emerald-400 font-bold font-mono">{summary.average_score?.toFixed(0)}%</span>
+                <span className="text-emerald-400 font-bold font-mono">
+                  {Math.round(analytics.class_stats?.average_accuracy ?? summary.average_score ?? 0)}%
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Total Questions</span>
