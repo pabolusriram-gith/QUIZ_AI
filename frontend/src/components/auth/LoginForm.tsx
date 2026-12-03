@@ -63,7 +63,14 @@ export default function LoginForm() {
   // Redirect already authenticated users away from the login page
   useEffect(() => {
     if (!loading && isAuthenticated) {
-      router.push("/dashboard");
+      let target = "/dashboard";
+      if (typeof window !== "undefined") {
+        const redirect = new URLSearchParams(window.location.search).get("redirect");
+        if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+          target = redirect;
+        }
+      }
+      router.push(target);
     }
   }, [isAuthenticated, loading, router]);
 

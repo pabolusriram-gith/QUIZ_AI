@@ -117,14 +117,14 @@ export default function HostControls({
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Next Question / Skip */}
+        {/* Next Question / Skip or Show Final Podium */}
         {isStarted && (
           <Button
-            onClick={onNext}
+            onClick={isLastQuestion ? onEnd : onNext}
             disabled={isAnyPending}
             className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold h-10 px-5 flex items-center gap-2 border-none cursor-pointer shadow-lg shadow-indigo-500/10"
           >
-            {actionPending.next ? (
+            {(isLastQuestion ? actionPending.end : actionPending.next) ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <SkipForward className="h-4 w-4" />

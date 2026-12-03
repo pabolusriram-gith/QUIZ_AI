@@ -423,10 +423,7 @@ class GeminiProvider(BaseAIProvider):
         }
         
         is_gemini_model = model_name and ("gemini" in model_name.lower())
-        if is_gemini_model and model_name not in ["gemini-1.5-flash", "gemini-2.5-flash", "gemini-2.5-pro"]:
-            chosen_model = model_name
-        else:
-            chosen_model = "gemini-3.6-flash"
+        chosen_model = model_name.strip() if is_gemini_model else "gemini-2.5-flash"
         model = genai.GenerativeModel(
             model_name=chosen_model,
             generation_config=generation_config,
@@ -436,7 +433,7 @@ class GeminiProvider(BaseAIProvider):
         try:
             start_time = time.time()
             # Call gemini
-            response = await asyncio.to_thread(model.generate_content, prompt)
+            response = await model.generate_content_async(prompt)
             gen_time = int((time.time() - start_time) * 1000)
             ai_metrics_service.increment_success("gemini")
             ai_metrics_service.record_latency("gemini", gen_time)
@@ -543,11 +540,11 @@ class GroqProvider(BaseAIProvider):
         import time
         import socket
         
-        is_groq_model = model_name and ("qwen" in model_name.lower() or "compound" in model_name.lower() or "gpt" in model_name.lower() or "allam" in model_name.lower() or "orpheus" in model_name.lower())
-        if is_groq_model and model_name not in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]:
-            chosen_model = model_name
-        else:
-            chosen_model = "openai/gpt-oss-120b"
+        is_groq_model = model_name and any(
+            k in model_name.lower()
+            for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek", "allam", "orpheus")
+        )
+        chosen_model = model_name.strip() if is_groq_model else "llama-3.3-70b-versatile"
         client = AsyncOpenAI(
             api_key=settings.GROQ_API_KEY,
             base_url="https://api.groq.com/openai/v1"

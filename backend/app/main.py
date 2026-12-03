@@ -269,6 +269,22 @@ if settings.CORS_ORIGINS:
         allow_headers=["*"],
     )
 
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """Ensure unhandled exceptions return a JSON 500 with CORS headers when origin is allowed."""
+    logger.exception(f"Unhandled error on {request.method} {request.url.path}: {exc}")
+    headers = {}
+    origin = request.headers.get("origin")
+    if origin and settings.CORS_ORIGINS and (origin in settings.CORS_ORIGINS or "*" in settings.CORS_ORIGINS):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error."},
+        headers=headers,
+    )
+
 # Include versioned API routers
 from app.api.v1.api import api_router
 app.include_router(api_router, prefix=settings.API_V1_STR)

@@ -113,6 +113,7 @@ export default function LiveQuizDashboard() {
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   
   const wsRef = useRef<WebSocket | null>(null);
+  const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Fetch quizzes and sessions on mount
   useEffect(() => {
@@ -248,6 +249,17 @@ export default function LiveQuizDashboard() {
         { time: new Date().toLocaleTimeString(), text: "Connected to real-time session monitor." },
         ...prev
       ]);
+      
+      if (heartbeatIntervalRef.current) {
+        clearInterval(heartbeatIntervalRef.current);
+      }
+
+      // Keep alive heartbeat to prevent idle timeout disconnects on Render/Vercel
+      heartbeatIntervalRef.current = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping", payload: {} }));
+        }
+      }, 25000);
     };
 
     ws.onmessage = (event) => {
@@ -295,6 +307,10 @@ export default function LiveQuizDashboard() {
 
     ws.onclose = () => {
       console.log("[WS] Connection closed.");
+      if (heartbeatIntervalRef.current) {
+        clearInterval(heartbeatIntervalRef.current);
+        heartbeatIntervalRef.current = null;
+      }
       setTimeline(prev => [
         { time: new Date().toLocaleTimeString(), text: "Session monitor connection closed." },
         ...prev
@@ -302,6 +318,10 @@ export default function LiveQuizDashboard() {
     };
 
     return () => {
+      if (heartbeatIntervalRef.current) {
+        clearInterval(heartbeatIntervalRef.current);
+        heartbeatIntervalRef.current = null;
+      }
       ws.close();
       wsRef.current = null;
     };

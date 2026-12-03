@@ -996,8 +996,9 @@ Core Pedagogical Quality Rules:
             MIN_QUALITY_THRESHOLD = 3.0
             filtered_candidates = []
             
-            # Determine if we should use lightweight validation
-            use_lightweight_validation = (question_quality == "balanced" and question_count <= 3)
+            # Use fast deterministic validation for balanced mode to avoid redundant LLM round-trips;
+            # reserve LLM Critic evaluation for premium quality mode.
+            use_lightweight_validation = (question_quality == "balanced")
 
             if use_lightweight_validation:
                 logger.info(f"Lightweight Validation active: skipping LLM Critic for small balanced quiz (count: {question_count})")
@@ -1077,7 +1078,7 @@ Core Pedagogical Quality Rules:
             similarity_ms += (time.perf_counter() - similarity_start) * 1000.0
 
             # Step 7: Guided Iterative Regeneration for any missing slots
-            max_attempts = 3
+            max_attempts = 0 if question_quality == "fast" else (2 if question_quality == "premium" else 1)
             questions_regenerated = 0
             rejections_detail = []
 

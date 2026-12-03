@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database.session import get_db
 from app.api.deps import get_current_user
+from app.core.utils import parse_id_list, to_utc
 from app.models.user import User
 from app.models.quiz import Quiz, Question, QuestionOption, QuizAttempt, GameSession, Participant, GameSessionStatus
 from app.schemas.attempt import (
@@ -65,8 +66,8 @@ async def get_student_dashboard(
         has_active = active_attempt is not None
         
         # Check window constraints
-        from_time = quiz.available_from.replace(tzinfo=timezone.utc) if quiz.available_from else None
-        until_time = quiz.available_until.replace(tzinfo=timezone.utc) if quiz.available_until else None
+        from_time = to_utc(quiz.available_from)
+        until_time = to_utc(quiz.available_until)
         
         is_before_window = from_time and now < from_time
         is_after_window = until_time and now > until_time
@@ -184,8 +185,8 @@ async def get_quiz_instructions(
     active_attempt = next((a for a in attempts if a.completed_at is None), None)
     
     now = datetime.now(timezone.utc)
-    from_time = quiz.available_from.replace(tzinfo=timezone.utc) if quiz.available_from else None
-    until_time = quiz.available_until.replace(tzinfo=timezone.utc) if quiz.available_until else None
+    from_time = to_utc(quiz.available_from)
+    until_time = to_utc(quiz.available_until)
     
     is_closed = until_time and now > until_time
     is_future = from_time and now < from_time
@@ -233,8 +234,8 @@ async def start_quiz_attempt(
         raise HTTPException(status_code=404, detail="Quiz not found.")
         
     # 2. Check window bounds
-    from_time = quiz.available_from.replace(tzinfo=timezone.utc) if quiz.available_from else None
-    until_time = quiz.available_until.replace(tzinfo=timezone.utc) if quiz.available_until else None
+    from_time = to_utc(quiz.available_from)
+    until_time = to_utc(quiz.available_until)
     if from_time and now < from_time:
         raise HTTPException(status_code=400, detail="This quiz is not available yet.")
     if until_time and now > until_time:
@@ -247,6 +248,13 @@ async def start_quiz_attempt(
     )
     active_attempt = active_query.scalar_one_or_none()
     if active_attempt:
+        repaired_ids = parse_id_list(active_attempt.randomized_question_ids)
+        if not repaired_ids:
+            repaired_ids = [str(q.id) for q in quiz.questions]
+        if active_attempt.randomized_question_ids != repaired_ids:
+            active_attempt.randomized_question_ids = repaired_ids
+            await db.commit()
+            await db.refresh(active_attempt)
         return active_attempt
         
     # 4. Enforce attempt limits
@@ -275,8 +283,9 @@ async def start_quiz_attempt(
     )
     game_session = session_query.scalar_one_or_none()
     
-    if game_session and game_session.randomized_question_ids:
-        randomized_question_ids = list(game_session.randomized_question_ids)
+    session_question_ids = parse_id_list(game_session.randomized_question_ids) if game_session else []
+    if game_session and session_question_ids:
+        randomized_question_ids = session_question_ids
         q_order_map = {q_id: idx for idx, q_id in enumerate(randomized_question_ids)}
         questions = sorted(list(quiz.questions), key=lambda q: q_order_map.get(str(q.id), 99999))
     else:
@@ -360,8 +369,8 @@ async def save_quiz_progress(
             is_expired = False
             if game_session.current_question_end_time and not game_session.is_paused:
                 now = datetime.now(timezone.utc)
-                end_time = game_session.current_question_end_time.replace(tzinfo=timezone.utc) if game_session.current_question_end_time.tzinfo is None else game_session.current_question_end_time
-                if now > end_time:
+                end_time = to_utc(game_session.current_question_end_time)
+                if end_time and now > end_time:
                     is_expired = True
 
             if game_session.answers_locked or is_expired:
@@ -500,7 +509,8 @@ async def save_quiz_progress(
 
                         # Auto-advance checks under Auto Advance mode
                         if game_session.auto_advance and answered_count >= total_players:
-                            total_qs = len(game_session.randomized_question_ids) if game_session.randomized_question_ids else len(quiz.questions)
+                            session_q_ids = parse_id_list(game_session.randomized_question_ids)
+                            total_qs = len(session_q_ids) if session_q_ids else len(quiz.questions)
                             if game_session.current_question_index + 1 < total_qs:
                                 game_session.current_question_index += 1
                                 game_session.answers_locked = False
@@ -508,7 +518,7 @@ async def save_quiz_progress(
                                 game_session.pause_started_at = None
 
                                 # Next question duration from configured question or override
-                                next_q_id = game_session.randomized_question_ids[game_session.current_question_index] if game_session.randomized_question_ids else None
+                                next_q_id = session_q_ids[game_session.current_question_index] if session_q_ids and game_session.current_question_index < len(session_q_ids) else None
                                 next_q = next((q for q in quiz.questions if str(q.id) == next_q_id), None) if next_q_id else (quiz.questions[game_session.current_question_index] if game_session.current_question_index < len(quiz.questions) else None)
                                 duration = game_session.question_timer_override or (next_q.time_limit_seconds if next_q and next_q.time_limit_seconds else 30) or 30
                                 now_time = datetime.now(timezone.utc)
@@ -687,7 +697,7 @@ async def get_attempt_results(
         if vis == "never":
             raise HTTPException(status_code=403, detail="Results visibility has been disabled by the instructor.")
         elif vis == "after_due_date":
-            until_time = quiz.available_until.replace(tzinfo=timezone.utc) if quiz.available_until else None
+            until_time = to_utc(quiz.available_until)
             if until_time and now < until_time:
                 raise HTTPException(status_code=403, detail="Results will become available once the quiz window has closed.")
         elif vis == "manual_release":
@@ -707,7 +717,7 @@ async def get_attempt_results(
     incorrect_count = 0
     
     # Restore randomized ordering saved in the attempt record
-    order_ids = attempt.randomized_question_ids or [str(q.id) for q in quiz.questions]
+    order_ids = parse_id_list(attempt.randomized_question_ids) or [str(q.id) for q in quiz.questions]
     questions_map = {str(q.id): q for q in quiz.questions}
     
     for q_id_str in order_ids:

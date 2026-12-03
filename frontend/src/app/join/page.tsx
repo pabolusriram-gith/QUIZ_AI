@@ -23,6 +23,8 @@ function JoinQuizContent() {
   const [isLiveSession, setIsLiveSession] = useState(false);
   const [loading, setLoading] = useState(false);
   const [liveQuestionCount, setLiveQuestionCount] = useState<number | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinInfo, setPinInfo] = useState<string | null>(null);
 
   // Sync PIN from query parameters on load
   useEffect(() => {
@@ -35,8 +37,12 @@ function JoinQuizContent() {
   // Step 1: Validate PIN
   const handleValidatePin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPinError(null);
+    setPinInfo(null);
     if (!pin.trim()) {
-      toast.error("Please enter a Game PIN.");
+      const msg = "Please enter a Game PIN.";
+      setPinError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -48,9 +54,9 @@ function JoinQuizContent() {
         const sessionRes = await api.get(`/sessions/${cleanedPin}`);
         const sessionData = sessionRes.data;
 
-        // Fetch the actual quiz for question count
+        // Fetch the actual quiz for question count only when authenticated
         let questionCount: number | null = null;
-        if (sessionData.quiz_id) {
+        if (sessionData.quiz_id && isAuthenticated) {
           try {
             const quizRes = await api.get(`/quizzes/${sessionData.quiz_id}`);
             questionCount = quizRes.data?.questions?.length ?? null;
@@ -73,7 +79,9 @@ function JoinQuizContent() {
       } catch (sessionErr: any) {
         // If the session explicitly ended (HTTP 410), surface the error and stop
         if (sessionErr?.response?.status === 410) {
-          toast.error(sessionErr.response.data?.detail || "This game session has already ended.");
+          const msg = sessionErr.response.data?.detail || "This game session has already ended.";
+          setPinError(msg);
+          toast.error(msg);
           setLoading(false);
           return;
         }
@@ -89,7 +97,9 @@ function JoinQuizContent() {
       if (isAuthenticated) {
         // Teachers and admins should not take quizzes via the join page
         if (currentUser?.role === "teacher" || currentUser?.role === "admin") {
-          toast.info(`Quiz found: "${res.data.title}". As a teacher, use the Quiz Dashboard to manage it.`);
+          const msg = `Quiz found: "${res.data.title}". As a teacher, use the Quiz Dashboard to manage or launch it.`;
+          setPinInfo(msg);
+          toast.info(msg);
           setLoading(false);
           return;
         }
@@ -101,7 +111,9 @@ function JoinQuizContent() {
       }
     } catch (err: any) {
       console.error(err);
-      toast.error(err.response?.data?.detail || "Game PIN not found or is not published.");
+      const msg = err.response?.data?.detail || "Game PIN not found or is not published.";
+      setPinError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -276,14 +288,35 @@ function JoinQuizContent() {
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block pl-0.5">Game PIN</label>
                     <Input
+                      id="join-game-pin"
+                      name="pin"
                       type="text"
                       value={pin}
-                      onChange={(e) => setPin(e.target.value.toUpperCase())}
+                      onChange={(e) => {
+                        setPin(e.target.value.toUpperCase());
+                        if (pinError) setPinError(null);
+                        if (pinInfo) setPinInfo(null);
+                      }}
                       placeholder="e.g. 123456"
                       disabled={loading}
                       className="bg-[#172a63]/90 border border-indigo-300/30 rounded-xl h-12 text-center text-xl font-black tracking-widest text-white uppercase hover:border-indigo-300/60 focus:border-cyan-300 focus:bg-[#1d3375] focus:ring-4 focus:ring-cyan-400/20 placeholder:text-slate-400 transition-all duration-200"
                     />
                   </div>
+
+                  {pinError && (
+                    <div role="alert" className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-xs font-semibold text-center">
+                      {pinError}
+                    </div>
+                  )}
+
+                  {pinInfo && (
+                    <div role="status" className="p-3 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-100 text-xs font-semibold text-center space-y-2">
+                      <p>{pinInfo}</p>
+                      <Link href="/dashboard/quizzes" className="inline-block text-cyan-300 underline font-bold hover:text-white">
+                        Open Quiz Dashboard →
+                      </Link>
+                    </div>
+                  )}
 
                   <Button
                     type="submit"

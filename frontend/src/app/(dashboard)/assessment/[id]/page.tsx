@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import api from "@/services/api";
 import { toast } from "sonner";
 import { tokenStorage } from "@/utils/storage";
+import { useAuth } from "@/context/AuthContext";
 
 // Import modular components
 import StudentLobby from "@/components/live/StudentLobby";
@@ -39,6 +40,7 @@ function AssessmentContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { currentUser } = useAuth();
   const id = params.id as string;
   const initialView = searchParams.get("view") as "results" | null;
   const initialAttemptId = searchParams.get("attemptId") as string | null;
@@ -951,13 +953,19 @@ function AssessmentContent() {
             }
           }, 2000);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Auto-save sync failed:", err);
-        
+        const status = err?.response?.status;
+        const isClientError = status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429;
+
         if (currentRequestId === saveRequestIdRef.current) {
           setIsSyncing(false);
           setSaveStatus("failed");
-          
+
+          if (isClientError || retryCount >= 3) {
+            return;
+          }
+
           const nextRetryCount = retryCount + 1;
           const delay = Math.min(1000 * Math.pow(2, retryCount), 16000);
           
@@ -1143,6 +1151,47 @@ function AssessmentContent() {
             </div>
           )}
 
+          {(instructions?.available_from || instructions?.available_until) && (
+            <div className="p-3.5 bg-slate-100/80 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300">
+              {instructions.available_from && (
+                <span>
+                  <strong className="text-slate-900 dark:text-white">Opens:</strong>{" "}
+                  {new Date(instructions.available_from).toLocaleString()}
+                </span>
+              )}
+              {instructions.available_until && (
+                <span>
+                  <strong className="text-slate-900 dark:text-white">Closes:</strong>{" "}
+                  {new Date(instructions.available_until).toLocaleString()}
+                </span>
+              )}
+            </div>
+          )}
+
+          {instructions?.is_closed && (
+            <div className="p-4 bg-rose-500/10 border border-rose-500/25 rounded-xl flex gap-3 text-xs text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold">Quiz Window Closed</span>
+                <p className="text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
+                  This quiz expired{instructions.available_until ? ` on ${new Date(instructions.available_until).toLocaleString()}` : ""} and is no longer accepting attempts.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!instructions?.is_closed && instructions?.is_future && (
+            <div className="p-4 bg-amber-500/10 border border-amber-500/25 rounded-xl flex gap-3 text-xs text-amber-600 dark:text-amber-400">
+              <Clock className="h-5 w-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold">Quiz Not Open Yet</span>
+                <p className="text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
+                  This quiz will open{instructions.available_from ? ` on ${new Date(instructions.available_from).toLocaleString()}` : " soon"}.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-between items-center pt-2">
             <Button
               variant="outline"
@@ -1153,11 +1202,19 @@ function AssessmentContent() {
             </Button>
 
             <Button
-              disabled={isSubmittingCode}
+              disabled={isSubmittingCode || Boolean(instructions?.is_closed) || Boolean(instructions?.is_future)}
               onClick={handleStartQuiz}
-              className="rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold px-6 h-11 flex items-center gap-2 border-none cursor-pointer shadow-md shadow-indigo-500/20 transition-all"
+              className="rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold px-6 h-11 flex items-center gap-2 border-none cursor-pointer shadow-md shadow-indigo-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span>{isSubmittingCode ? "Verifying..." : "Start Attempt"}</span>
+              <span>
+                {instructions?.is_closed
+                  ? "Quiz Closed"
+                  : instructions?.is_future
+                  ? "Not Open Yet"
+                  : isSubmittingCode
+                  ? "Verifying..."
+                  : "Start Attempt"}
+              </span>
               <Play className="h-4 w-4 fill-current" />
             </Button>
           </div>
@@ -1404,7 +1461,7 @@ function AssessmentContent() {
       <div className="space-y-6 pb-10 w-full">
         <StudentResults
           pin={pin || "000000"}
-          nickname={nickname}
+          nickname={nickname || currentUser?.full_name || currentUser?.email?.split("@")[0] || "Student"}
           results={results}
           onGoHome={() => router.push(isLiveMode ? "/" : "/dashboard")}
         />

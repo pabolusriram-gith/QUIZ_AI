@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
 from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+from app.core.utils import coerce_id_list
 
 
 class QuizAttemptCreate(BaseModel):
@@ -45,6 +46,11 @@ class QuizAttemptResponse(BaseModel):
     copy_paste_count: int
     started_at: datetime
     completed_at: Optional[datetime] = None
+
+    @field_validator("randomized_question_ids", mode="before")
+    @classmethod
+    def normalize_randomized_question_ids(cls, v: Any) -> Optional[List[str]]:
+        return coerce_id_list(v)
 
 
 class QuizAttemptResultResponse(BaseModel):

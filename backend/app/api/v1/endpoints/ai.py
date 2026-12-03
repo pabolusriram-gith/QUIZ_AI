@@ -942,11 +942,12 @@ async def enhance_prompt(
             from app.core.ai_providers import execute_resilient_raw_call
             async def run_gemini():
                 genai.configure(api_key=settings.GEMINI_API_KEY)
+                gemini_model = model_name.strip() if (model_name and "gemini" in model_name.lower()) else "gemini-2.5-flash"
                 model = genai.GenerativeModel(
-                    model_name=model_name or "gemini-3.5-flash",
+                    model_name=gemini_model,
                     system_instruction=system_instruction
                 )
-                response = await asyncio.to_thread(model.generate_content, prompt)
+                response = await model.generate_content_async(prompt)
                 return response.text.strip()
             try:
                 start_t = time.time()
@@ -970,8 +971,13 @@ async def enhance_prompt(
             from openai import AsyncOpenAI
             async def run_groq():
                 client = AsyncOpenAI(api_key=settings.GROQ_API_KEY, base_url="https://api.groq.com/openai/v1")
+                is_groq_model = model_name and any(
+                    k in model_name.lower()
+                    for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek")
+                )
+                groq_model = model_name.strip() if is_groq_model else "llama-3.3-70b-versatile"
                 response = await client.chat.completions.create(
-                    model=model_name or "llama-3.3-70b-versatile",
+                    model=groq_model,
                     messages=[
                         {"role": "system", "content": system_instruction},
                         {"role": "user", "content": prompt}

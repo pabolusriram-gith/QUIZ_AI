@@ -149,6 +149,9 @@ export default function Home() {
               className="flex items-center gap-2 bg-white dark:bg-[#0d1633] border border-slate-200 dark:border-indigo-400/25 rounded-2xl p-1.5 shadow-sm focus-within:border-indigo-400 transition-all w-full"
             >
               <input
+                id="landing-quiz-pin"
+                name="gamePin"
+                aria-label="Enter Quiz PIN"
                 type="text"
                 value={gamePin}
                 onChange={(e) => setGamePin(e.target.value.toUpperCase())}

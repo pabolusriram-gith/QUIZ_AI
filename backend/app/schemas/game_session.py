@@ -44,24 +44,9 @@ class GameSessionBase(BaseModel):
     @field_validator("randomized_question_ids", mode="before")
     @classmethod
     def coerce_randomized_question_ids(cls, v: Any) -> Optional[List[str]]:
-        """Coerce the field from a JSON-encoded string to a list if needed.
-        
-        SQLAlchemy's asyncpg driver can sometimes return JSON columns as
-        serialized strings rather than parsed Python objects, causing a
-        Pydantic ResponseValidationError. This validator handles both cases.
-        """
-        if v is None:
-            return None
-        if isinstance(v, list):
-            return v
-        if isinstance(v, str):
-            try:
-                parsed = json.loads(v)
-                if isinstance(parsed, list):
-                    return parsed
-            except (json.JSONDecodeError, ValueError):
-                pass
-        return v
+        """Coerce the field from a JSON-encoded string or char-split list to a list of IDs."""
+        from app.core.utils import coerce_id_list
+        return coerce_id_list(v)
 
 class GameSessionCreate(BaseModel):
     quiz_id: uuid.UUID

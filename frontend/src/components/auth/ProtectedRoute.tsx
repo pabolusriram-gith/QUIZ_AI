@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 
 interface ProtectedRouteProps {
@@ -13,29 +13,19 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
   const { isAuthenticated, loading, currentUser } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading) {
       if (!isAuthenticated) {
-        router.replace("/login");
+        const redirectParam = pathname && pathname !== "/login" ? `?redirect=${encodeURIComponent(pathname)}` : "";
+        router.replace(`/login${redirectParam}`);
       } else if (allowedRoles && currentUser && !allowedRoles.includes(currentUser.role as any)) {
         toast.error("Unauthorized access. Redirecting...");
         router.replace("/dashboard");
       }
     }
-  }, [isAuthenticated, loading, currentUser, allowedRoles, router]);
-
-  // Safety fallback: if loading takes more than 3.5 seconds, redirect to login
-  useEffect(() => {
-    if (loading) {
-      const timeout = setTimeout(() => {
-        if (!isAuthenticated) {
-          router.replace("/login");
-        }
-      }, 3500);
-      return () => clearTimeout(timeout);
-    }
-  }, [loading, isAuthenticated, router]);
+  }, [isAuthenticated, loading, currentUser, allowedRoles, router, pathname]);
 
   if (loading) {
     return (

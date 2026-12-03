@@ -5,7 +5,7 @@ import secrets
 import logging
 import json
 from datetime import datetime, timezone, timedelta
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, Query, status
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy import select, func
@@ -19,24 +19,13 @@ from app.models.quiz import Quiz, QuizAttempt, GameSession, Participant, GameSes
 from app.schemas.game_session import GameSessionCreate, GameSessionResponse, ParticipantResponse
 from app.services.connection_manager import manager
 from app.core.security import decode_token, hash_password, create_access_token, create_refresh_token
+from app.core.utils import parse_id_list, to_utc
 
 logger = logging.getLogger("sessions_api")
 router = APIRouter()
 
 def get_session_question_ids(session: GameSession) -> List[str]:
-    raw = session.randomized_question_ids
-    if not raw:
-        return []
-    if isinstance(raw, list):
-        return [str(x) for x in raw]
-    if isinstance(raw, str):
-        try:
-            parsed = json.loads(raw)
-            if isinstance(parsed, list):
-                return [str(x) for x in parsed]
-        except Exception:
-            pass
-    return []
+    return parse_id_list(session.randomized_question_ids)
 
 
 async def broadcast_session_update(pin: str, session_id: uuid.UUID, session_status: str, db: AsyncSession):
@@ -421,16 +410,16 @@ async def create_session(
     now = datetime.now(timezone.utc)
     
     if quiz.available_from:
-        from_time = quiz.available_from.replace(tzinfo=timezone.utc) if not quiz.available_from.tzinfo else quiz.available_from
-        if now < from_time:
+        from_time = to_utc(quiz.available_from)
+        if from_time and now < from_time:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"This quiz cannot be hosted yet. It becomes available on {from_time.strftime('%Y-%m-%d %H:%M:%S')} UTC."
             )
             
     if quiz.available_until:
-        until_time = quiz.available_until.replace(tzinfo=timezone.utc) if not quiz.available_until.tzinfo else quiz.available_until
-        if now > until_time:
+        until_time = to_utc(quiz.available_until)
+        if until_time and now > until_time:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"This quiz has expired. It was only available until {until_time.strftime('%Y-%m-%d %H:%M:%S')} UTC."
@@ -652,15 +641,15 @@ async def start_session(
     if quiz:
         now_utc = datetime.now(timezone.utc)
         if quiz.available_from:
-            from_time = quiz.available_from.replace(tzinfo=timezone.utc) if not quiz.available_from.tzinfo else quiz.available_from
-            if now_utc < from_time:
+            from_time = to_utc(quiz.available_from)
+            if from_time and now_utc < from_time:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"This quiz cannot be started yet. It becomes available on {from_time.strftime('%Y-%m-%d %H:%M:%S')} UTC."
                 )
         if quiz.available_until:
-            until_time = quiz.available_until.replace(tzinfo=timezone.utc) if not quiz.available_until.tzinfo else quiz.available_until
-            if now_utc > until_time:
+            until_time = to_utc(quiz.available_until)
+            if until_time and now_utc > until_time:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"This quiz has expired. It was only available until {until_time.strftime('%Y-%m-%d %H:%M:%S')} UTC."
@@ -1220,7 +1209,7 @@ async def get_session_analytics(
     participants = part_res.scalars().all()
     total_participants = len(participants)
 
-    # Get all attempts
+    # Get all attempts ordered chronologically so latest attempt wins per user
     user_ids = [p.user_id for p in participants if p.user_id is not None]
     attempts = []
     if user_ids:
@@ -1230,8 +1219,26 @@ async def get_session_analytics(
                 QuizAttempt.quiz_id == session.quiz_id,
                 QuizAttempt.user_id.in_(user_ids)
             )
+            .order_by(QuizAttempt.started_at.asc())
         )
         attempts = attempts_res.scalars().all()
+
+    def _safe_dict(val: Any) -> Dict[str, Any]:
+        if isinstance(val, dict):
+            return val
+        if isinstance(val, str):
+            try:
+                parsed = json.loads(val)
+                if isinstance(parsed, dict):
+                    return parsed
+            except (json.JSONDecodeError, ValueError):
+                pass
+        return {}
+
+    def _to_utc(dt: Optional[datetime]) -> Optional[datetime]:
+        if dt is None:
+            return None
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
 
     attempts_by_user = {att.user_id: att for att in attempts}
     
@@ -1245,34 +1252,36 @@ async def get_session_analytics(
 
     # 1. Final Leaderboard (Rank, Student, Score, Accuracy, Avg Time)
     leaderboard_data = []
-    sorted_parts = sorted(participants, key=lambda x: x.score, reverse=True)
+    sorted_parts = sorted(participants, key=lambda x: x.score or 0.0, reverse=True)
     for idx, p in enumerate(sorted_parts):
         att = attempts_by_user.get(p.user_id)
-        accuracy = att.percentage if att else 0.0
-        total_qs = len(att.question_analytics) if att and att.question_analytics else 0
-        avg_time = (att.time_spent_seconds / total_qs) if att and total_qs > 0 else 0.0
+        att_analytics = _safe_dict(att.question_analytics) if att else {}
+        accuracy = (att.percentage or 0.0) if att else 0.0
+        total_qs = len(att_analytics)
+        att_time = (att.time_spent_seconds or 0) if att else 0
+        avg_time = (att_time / total_qs) if total_qs > 0 else 0.0
         leaderboard_data.append({
             "rank": idx + 1,
             "nickname": p.nickname,
-            "score": p.score,
+            "score": p.score or 0.0,
             "accuracy": round(accuracy, 1),
             "average_time": round(avg_time, 1)
         })
 
     # 2. Class Statistics
-    scores = [p.score for p in participants]
+    scores = [p.score or 0.0 for p in participants]
     avg_score = round(sum(scores) / len(scores), 1) if scores else 0.0
     highest_score = max(scores) if scores else 0.0
     lowest_score = min(scores) if scores else 0.0
 
-    accuracies = [att.percentage for att in attempts if att]
+    accuracies = [att.percentage or 0.0 for att in attempts if att]
     avg_accuracy = round(sum(accuracies) / len(accuracies), 1) if accuracies else 0.0
 
-    total_time = sum([att.time_spent_seconds for att in attempts if att])
-    total_qs_answered = sum([len(att.question_analytics) for att in attempts if att and att.question_analytics])
+    total_time = sum([(att.time_spent_seconds or 0) for att in attempts if att])
+    total_qs_answered = sum([len(_safe_dict(att.question_analytics)) for att in attempts if att])
     avg_response_time = round(total_time / total_qs_answered, 1) if total_qs_answered > 0 else 0.0
 
-    has_answered = sum(1 for att in attempts if att and len(att.question_analytics) > 0)
+    has_answered = sum(1 for att in attempts if att and len(_safe_dict(att.question_analytics)) > 0)
     participation_rate = round(has_answered / total_participants * 100, 1) if total_participants > 0 else 0.0
 
     completions = sum(1 for att in attempts if att and att.completed_at is not None)
@@ -1281,7 +1290,7 @@ async def get_session_analytics(
     # 3. Score Distribution Histogram
     score_distribution = {"0-20": 0, "21-40": 0, "41-60": 0, "61-80": 0, "81-100": 0}
     for att in attempts:
-        pct = att.percentage
+        pct = att.percentage or 0.0
         if pct <= 20:
             score_distribution["0-20"] += 1
         elif pct <= 40:
@@ -1303,9 +1312,11 @@ async def get_session_analytics(
         q_times = []
 
         for att in attempts:
-            q_an = att.question_analytics.get(q_id_str, {}) if att and att.question_analytics else {}
+            att_analytics = _safe_dict(att.question_analytics) if att else {}
+            raw_q_an = att_analytics.get(q_id_str)
+            q_an = raw_q_an if isinstance(raw_q_an, dict) else {}
             if q_an:
-                q_times.append(q_an.get("time_spent_seconds", 0))
+                q_times.append(q_an.get("time_spent_seconds", 0) or 0)
                 if q_an.get("skipped", False):
                     skipped_count += 1
                 elif q_an.get("correct", False):
@@ -1339,12 +1350,14 @@ async def get_session_analytics(
         })
 
     duration_seconds = 0
-    if session.ended_at and session.started_at:
-        duration_seconds = int((session.ended_at - session.started_at).total_seconds())
+    end_dt = _to_utc(session.ended_at)
+    start_dt = _to_utc(session.started_at)
+    if end_dt and start_dt:
+        duration_seconds = max(0, int((end_dt - start_dt).total_seconds()))
 
     return {
         "summary": {
-            "quiz_title": session.quiz_title,
+            "quiz_title": quiz.title,
             "game_pin": session.game_pin,
             "host_name": host.full_name if host else "Unknown",
             "created_at": session.created_at,
@@ -1642,8 +1655,8 @@ async def websocket_endpoint(
             remaining_time = 0
             if session_current_question_end_time and not session_is_paused:
                 now = datetime.now(timezone.utc)
-                end_time = session_current_question_end_time.replace(tzinfo=timezone.utc)
-                remaining_time = max(0, int((end_time - now).total_seconds()))
+                end_time = to_utc(session_current_question_end_time)
+                remaining_time = max(0, int((end_time - now).total_seconds())) if end_time else 0
 
             # Send catchup session_state immediately
             await websocket.send_json({
@@ -1771,8 +1784,8 @@ async def websocket_endpoint(
             remaining_time = 0
             if session_current_question_end_time and not session_is_paused:
                 now = datetime.now(timezone.utc)
-                end_time = session_current_question_end_time.replace(tzinfo=timezone.utc)
-                remaining_time = max(0, int((end_time - now).total_seconds()))
+                end_time = to_utc(session_current_question_end_time)
+                remaining_time = max(0, int((end_time - now).total_seconds())) if end_time else 0
 
             # Send catchup session_state immediately to student
             await websocket.send_json({

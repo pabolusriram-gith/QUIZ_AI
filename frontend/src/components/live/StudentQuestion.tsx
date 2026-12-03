@@ -63,13 +63,13 @@ export default function StudentQuestion({
   onReviewSubmit,
   onSpeak
 }: StudentQuestionProps) {
-  if (!question) return null;
-
   // Local state for slido-style waiting in solo mode with individual timers
   const [localSubmitted, setLocalSubmitted] = React.useState(false);
   React.useEffect(() => {
     setLocalSubmitted(false);
   }, [currentIdx]);
+
+  if (!question) return null;
 
   // In solo mode, question is never locked by teacher. In live mode, locked until teacher starts timer.
   const isLocked = !isSoloMode && !timerStarted;
@@ -148,25 +148,6 @@ export default function StudentQuestion({
               </p>
             </div>
           </div>
-        ) : (!isSoloMode && isSubmitted) || (isSoloMode && questionTimeLeft !== null && localSubmitted) ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center space-y-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50 dark:bg-slate-900/30">
-            <div className="h-14 w-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 animate-bounce">
-              <Check className="h-6 w-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Answer Submitted</h3>
-              <p className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold">
-                {!isSoloMode 
-                  ? "Waiting for the teacher to advance to the next question..."
-                  : "Waiting for the question timer to expire..."}
-              </p>
-              {!isSoloMode && (
-                <div className="text-[9px] text-indigo-600 dark:text-indigo-400 font-bold bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full inline-block mt-3 animate-pulse">
-                  {answeredCount} / {totalPlayers} Students Answered
-                </div>
-              )}
-            </div>
-          </div>
         ) : (
           <div className="space-y-6">
             {/* Options layout */}
@@ -176,13 +157,17 @@ export default function StudentQuestion({
                   const option = question.options.find((o: any) => o.id === optId);
                   if (!option) return null;
                   const isSelected = selectedAnswer.includes(optId);
+                  const disabled = (!isSoloMode && isSubmitted) || (isSoloMode && questionTimeLeft !== null && localSubmitted);
                   
                   return (
                     <button
                       key={optId}
                       type="button"
+                      disabled={disabled}
                       onClick={() => onSelectAnswer(optId, false)}
-                      className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-3.5 ${
+                      className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold transition-all flex items-center gap-3.5 ${
+                        disabled ? "cursor-default opacity-80" : "cursor-pointer"
+                      } ${
                         isSelected
                           ? "bg-indigo-50/80 dark:bg-indigo-500/20 border-indigo-500/60 text-slate-900 dark:text-white shadow-sm ring-2 ring-indigo-500/30"
                           : "bg-slate-50/90 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#182645] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600"
@@ -206,13 +191,17 @@ export default function StudentQuestion({
                   const option = question.options.find((o: any) => o.id === optId);
                   if (!option) return null;
                   const isSelected = selectedAnswer.includes(optId);
+                  const disabled = (!isSoloMode && isSubmitted) || (isSoloMode && questionTimeLeft !== null && localSubmitted);
                   
                   return (
                     <button
                       key={optId}
                       type="button"
+                      disabled={disabled}
                       onClick={() => onSelectAnswer(optId, true)}
-                      className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-3.5 ${
+                      className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold transition-all flex items-center gap-3.5 ${
+                        disabled ? "cursor-default opacity-80" : "cursor-pointer"
+                      } ${
                         isSelected
                           ? "bg-indigo-50/80 dark:bg-indigo-500/20 border-indigo-500/60 text-slate-900 dark:text-white shadow-sm ring-2 ring-indigo-500/30"
                           : "bg-slate-50/90 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#182645] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600"
@@ -235,6 +224,7 @@ export default function StudentQuestion({
                 <label className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Type Your Answer</label>
                 <Input
                   type="text"
+                  disabled={(!isSoloMode && isSubmitted) || (isSoloMode && questionTimeLeft !== null && localSubmitted)}
                   value={selectedAnswer[0] || ""}
                   onChange={(e) => onTextInput(e.target.value)}
                   placeholder="Type response text here..."
@@ -243,17 +233,32 @@ export default function StudentQuestion({
               </div>
             )}
 
+            {/* Answer Submitted status text */}
+            {((!isSoloMode && isSubmitted) || (isSoloMode && questionTimeLeft !== null && localSubmitted)) && (
+              <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                <Check className="h-5 w-5" />
+                <span className="font-bold text-sm">Answer Submitted</span>
+                {!isSoloMode && (
+                  <span className="text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-md ml-2">
+                    {answeredCount} / {totalPlayers} Answered
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Navigation / Submission Footer */}
             {isSoloMode ? (
               questionTimeLeft !== null ? (
-                <Button
-                  onClick={() => setLocalSubmitted(true)}
-                  disabled={selectedAnswer.length === 0 || (selectedAnswer[0] === "" && question.question_type !== "multiple_choice") || localSubmitted}
-                  className="w-full h-11 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-indigo-500/20 border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Check className="h-4.5 w-4.5" />
-                  <span>Submit Answer</span>
-                </Button>
+                !localSubmitted && (
+                  <Button
+                    onClick={() => setLocalSubmitted(true)}
+                    disabled={selectedAnswer.length === 0 || (selectedAnswer[0] === "" && question.question_type !== "multiple_choice") || localSubmitted}
+                    className="w-full h-11 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-indigo-500/20 border-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Check className="h-4.5 w-4.5" />
+                    <span>Submit Answer</span>
+                  </Button>
+                )
               ) : (
                 <div className="flex items-center justify-between pt-4 border-t border-slate-200/80 dark:border-slate-800/80 gap-3">
                   <Button
@@ -290,7 +295,7 @@ export default function StudentQuestion({
               )
             ) : (
               /* Live Multi-player Submit Button */
-              onSubmit && (
+              onSubmit && !isSubmitted && (
                 <Button
                   onClick={onSubmit}
                   disabled={selectedAnswer.length === 0 || selectedAnswer[0] === ""}

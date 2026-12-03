@@ -16,6 +16,7 @@ from app.schemas.quiz import QuizCreate, QuizUpdate, QuizResponse, QuestionRespo
 from app.services.question_processor import QuestionProcessor
 from app.services.question_importer import QuestionImporter
 from app.core.security import escape_html
+from app.core.utils import to_utc, validate_availability_window
 
 router = APIRouter()
 logger = logging.getLogger("app.api.quizzes")
@@ -465,6 +466,8 @@ async def create_quiz(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Quiz with code '{quiz_in.quiz_code}' already exists."
         )
+
+    validate_availability_window(quiz_in.available_from, quiz_in.available_until)
 
     from app.core.security import escape_html
 
@@ -1043,6 +1046,19 @@ async def get_quiz_by_code(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Quiz with code '{quiz_code}' not found or is not published."
         )
+    now = datetime.now(timezone.utc)
+    from_time = to_utc(quiz.available_from)
+    until_time = to_utc(quiz.available_until)
+    if from_time and now < from_time:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"This quiz is not available yet. It opens on {from_time.strftime('%Y-%m-%d %H:%M')} UTC."
+        )
+    if until_time and now > until_time:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"This quiz expired on {until_time.strftime('%Y-%m-%d %H:%M')} UTC and is no longer accepting attempts."
+        )
     quiz.game_session_pin = await get_active_session_pin(quiz.id, db)
     return quiz
 
@@ -1113,6 +1129,10 @@ async def update_quiz(
 
     # Update simple fields on Quiz
     update_data = quiz_in.model_dump(exclude_unset=True, exclude={"questions"})
+    new_from = update_data.get("available_from", db_quiz.available_from)
+    new_until = update_data.get("available_until", db_quiz.available_until)
+    validate_availability_window(new_from, new_until)
+
     for field, value in update_data.items():
         if isinstance(value, str):
             value = escape_html(value)

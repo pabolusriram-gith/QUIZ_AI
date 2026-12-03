@@ -913,8 +913,8 @@ function CreateQuizContent() {
         localStorage.removeItem("quizverse_draft_prompt");
       }
 
-      // Post-generation check duplicates
-      await checkDuplicates(questions);
+      // Post-generation duplicate check in background so editor opens immediately
+      void checkDuplicates(questions);
 
     } catch (err: unknown) {
       const error = err as { message?: string; code?: string; response?: { status?: number; data?: { detail?: string } } };
@@ -1534,6 +1534,14 @@ function CreateQuizContent() {
       }
     }
 
+    if (quiz.available_from && quiz.available_until) {
+      if (new Date(quiz.available_until) <= new Date(quiz.available_from)) {
+        setActiveTab("schedule");
+        toast.error("Available Until date/time must be later than Available From.");
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     const savePromise = async () => {
       // Map data cleanly for API
@@ -1782,7 +1790,7 @@ function CreateQuizContent() {
         }
         return q.options.some(opt => opt.is_correct);
       }),
-      hasSchedule: !!quiz.available_from && !!quiz.available_until,
+      hasSchedule: !!quiz.available_from || !!quiz.available_until,
       hasTimeLimit: quiz.timer_mode !== "none",
       missingExplanationsCount: quiz.questions.filter(q => !q.explanation?.trim()).length
     };
@@ -2382,9 +2390,9 @@ function CreateQuizContent() {
                       onChange={(e) => setAiModel(e.target.value)}
                       placeholder={
                         aiProvider === "groq" 
-                          ? "e.g. openai/gpt-oss-120b" 
+                          ? "e.g. llama-3.3-70b-versatile" 
                           : aiProvider === "gemini"
-                          ? "e.g. gemini-3.6-flash" 
+                          ? "e.g. gemini-2.5-flash" 
                           : "Leave blank for default"
                       }
                       className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
@@ -3518,7 +3526,15 @@ function CreateQuizContent() {
                               <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Available From</label>
                               <Input
                                 type="datetime-local"
-                                value={quiz.available_from || ""}
+                                value={(() => {
+                                  const v = quiz.available_from;
+                                  if (!v) return "";
+                                  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return v;
+                                  const d = new Date(v);
+                                  if (isNaN(d.getTime())) return v;
+                                  const pad = (n: number) => String(n).padStart(2, "0");
+                                  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                                })()}
                                 onChange={(e) => setQuiz({ ...quiz, available_from: e.target.value || null })}
                                 className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
                               />
@@ -3527,7 +3543,15 @@ function CreateQuizContent() {
                               <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Available Until</label>
                               <Input
                                 type="datetime-local"
-                                value={quiz.available_until || ""}
+                                value={(() => {
+                                  const v = quiz.available_until;
+                                  if (!v) return "";
+                                  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return v;
+                                  const d = new Date(v);
+                                  if (isNaN(d.getTime())) return v;
+                                  const pad = (n: number) => String(n).padStart(2, "0");
+                                  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                                })()}
                                 onChange={(e) => setQuiz({ ...quiz, available_until: e.target.value || null })}
                                 className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
                               />

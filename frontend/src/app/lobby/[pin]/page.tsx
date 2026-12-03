@@ -78,6 +78,7 @@ export default function HostLobbyPage() {
   ]);
   const [resultsTab, setResultsTab] = useState<"leaderboard" | "distribution" | "questions">("leaderboard");
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
 
   // Local Interaction State
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
@@ -149,25 +150,28 @@ export default function HostLobbyPage() {
       });
   }, [session?.quiz_id]);
 
+  const fetchAnalytics = useCallback(async () => {
+    if (!pin) return;
+    try {
+      setLoadingAnalytics(true);
+      setAnalyticsError(null);
+      const res = await api.get(`/sessions/${pin}/analytics`);
+      setAnalytics(res.data);
+    } catch (err: any) {
+      console.error("Failed to load session analytics:", err);
+      const msg = err?.response?.data?.detail || "Could not load live quiz reports. Please try again.";
+      setAnalyticsError(msg);
+      toast.error(msg);
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, [pin]);
+
   // Load analytics when quiz is finished
   useEffect(() => {
     if (session?.status !== "finished" || !pin) return;
-
-    const fetchAnalytics = async () => {
-      try {
-        setLoadingAnalytics(true);
-        const res = await api.get(`/sessions/${pin}/analytics`);
-        setAnalytics(res.data);
-      } catch (err) {
-        console.error("Failed to load session analytics:", err);
-        toast.error("Failed to load quiz reports.");
-      } finally {
-        setLoadingAnalytics(false);
-      }
-    };
-
     fetchAnalytics();
-  }, [session?.status, pin]);
+  }, [session?.status, pin, fetchAnalytics]);
 
   // Establish WebSocket connection
   useEffect(() => {
@@ -577,11 +581,37 @@ export default function HostLobbyPage() {
 
   // --- RENDERING LOBBY STATE (FINISHED STATE REPORTS) ---
   if (session.status === "finished") {
-    if (loadingAnalytics || !analytics) {
+    if (loadingAnalytics) {
       return (
         <div className="min-h-screen bg-[#02050c] text-white flex flex-col justify-center items-center gap-4">
           <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
           <p className="text-slate-400 text-xs font-semibold">Generating live quiz reports and analytics...</p>
+        </div>
+      );
+    }
+
+    if (analyticsError || !analytics) {
+      return (
+        <div className="min-h-screen bg-[#02050c] text-white flex flex-col justify-center items-center gap-4 p-6 text-center">
+          <div className="max-w-md w-full bg-[#0c1427] border border-rose-500/30 rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-bold text-white">Unable to Load Quiz Reports</h2>
+            <p className="text-slate-400 text-xs">{analyticsError || "Session analytics are not available yet."}</p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Button
+                onClick={fetchAnalytics}
+                className="h-9 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl border-none cursor-pointer"
+              >
+                Retry Report
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/dashboard/live-quiz")}
+                className="h-9 border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Back to Live Dashboard
+              </Button>
+            </div>
+          </div>
         </div>
       );
     }
