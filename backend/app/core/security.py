@@ -108,8 +108,7 @@ def decode_token(token: str) -> Dict[str, Any]:
 
 
 def escape_html(text: Optional[str]) -> Optional[str]:
-    """Escape HTML characters to prevent XSS (Stored & Reflected) without regex."""
+    """Escape angle brackets to neutralize raw HTML/script tags without corrupting JSON text (&, ', \")."""
     if text is None:
         return None
-    import html
-    return html.escape(str(text))
+    return str(text).replace("<", "&lt;").replace(">", "&gt;")

@@ -794,8 +794,12 @@ function CreateQuizContent() {
     formData.append("question_quality", questionQuality);
     formData.append("quiz_style", quizStyle);
     
-    if (topic) formData.append("topic", topic);
-    if (text) formData.append("text", text);
+    if (sourceType === "topic" && topic.trim()) {
+      formData.append("topic", topic.trim());
+    }
+    if (sourceType === "text" && text.trim()) {
+      formData.append("text", text.trim());
+    }
     if (courseOutcomes) formData.append("course_outcomes", courseOutcomes);
     if (questionDistribution) formData.append("question_distribution", questionDistribution);
     if (customPrompt) formData.append("custom_prompt", customPrompt);
@@ -812,6 +816,7 @@ function CreateQuizContent() {
 
     try {
       const response = await api.post("/ai/generate", formData, { timeout: 120000 });
+      const warningHeader = response.headers?.["x-warning"];
       const dataPayload = response.data;
       
       let rawQuestionsList = [];
@@ -874,8 +879,9 @@ function CreateQuizContent() {
       const generatedCode = `AI-QZ-${Math.floor(100000 + Math.random() * 900000)}`;
       const suggestedMetadata = dataPayload.metadata;
       
-      const finalTitle = quiz.title.trim() !== "" ? quiz.title : (suggestedMetadata?.title || `AI Quiz: ${topic.substring(0, 40) || "Document"}`);
-      const finalSubject = quiz.subject.trim() !== "" ? quiz.subject : (suggestedMetadata?.subject || topic.substring(0, 30) || "Computer Science");
+      const activeTopicFallback = sourceType === "topic" ? topic.trim() : "";
+      const finalTitle = quiz.title.trim() !== "" ? quiz.title : (suggestedMetadata?.title || (activeTopicFallback ? `AI Quiz: ${activeTopicFallback.substring(0, 40)}` : "AI Generated Assessment"));
+      const finalSubject = quiz.subject.trim() !== "" ? quiz.subject : (suggestedMetadata?.subject || (activeTopicFallback ? activeTopicFallback.substring(0, 30) : "General"));
       const finalDescription = quiz.description.trim() !== "" ? quiz.description : (suggestedMetadata?.description || `Generated on ${new Date().toLocaleDateString()} using AI.`);
       const finalDepartment = quiz.department.trim() !== "" ? quiz.department : (suggestedMetadata?.department || "AI Generation");
       const finalSemester = quiz.semester.trim() !== "" ? quiz.semester : "2026";
@@ -891,7 +897,7 @@ function CreateQuizContent() {
         quiz_code: quiz.quiz_code || generatedCode,
         ai_provider: questions[0]?.ai_provider || aiProvider,
         ai_model: questions[0]?.ai_model || aiModel,
-        generation_prompt: topic || text || "AI file generation",
+        generation_prompt: activeTopicFallback || (sourceType === "text" ? text : "AI file generation"),
         generated_by_ai: true,
         generation_source: sourceType,
         generated_at: new Date().toISOString(),
@@ -906,7 +912,11 @@ function CreateQuizContent() {
       setActiveTab("questions");
       setVisitedTabs(new Set(["questions"]));
       saveDraft(newQuiz);
-      toast.success("AI generated questions loaded directly into the editor!");
+      if (warningHeader) {
+        toast.warning(String(warningHeader));
+      } else {
+        toast.success("AI generated questions loaded directly into the editor!");
+      }
 
       // Clear draft prompt upon successful generation
       if (typeof window !== "undefined") {
@@ -1266,7 +1276,7 @@ function CreateQuizContent() {
   ) => {
     const updatedQuestions = [...quiz.questions];
     const originalQ = updatedQuestions[selectedQuestionIndex];
-    let updatedQ = {
+    const updatedQ = {
       ...originalQ,
       [field]: value
     };
@@ -3750,7 +3760,7 @@ function CreateQuizContent() {
                               )}
                               <div className="space-y-1 truncate pr-2">
                                 <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                  <span>Question {idx + 1} • {q.question_type.replace("_", " ")}</span>
+                                  <span>Question {idx + 1} • {q.question_type.replace(/_/g, " ")}</span>
                                   {isUnmarked && (
                                     <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 px-1 py-0.2 rounded border border-amber-500/30 animate-pulse">
                                       ! No Answer
@@ -4121,6 +4131,9 @@ function CreateQuizContent() {
                                   ? "Check all that apply • Paste 4 options to auto-fill"
                                   : quiz.questions[selectedQuestionIndex].question_type === "true_false"
                                   ? "Select True or False"
+                                  : quiz.questions[selectedQuestionIndex].question_type === "fill_in_the_blank" ||
+                                    quiz.questions[selectedQuestionIndex].question_type === "short_answer"
+                                  ? "Enter accepted exact-match answers (case-insensitive)"
                                   : "Select radio to mark correct answer • Paste multiple options to auto-fill"}
                               </span>
                             </div>

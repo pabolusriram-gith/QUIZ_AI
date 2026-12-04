@@ -286,7 +286,7 @@ function JoinQuizContent() {
 
                 <form onSubmit={handleValidatePin} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block pl-0.5">Game PIN</label>
+                    <label htmlFor="join-game-pin" className="text-xs font-bold text-slate-300 uppercase tracking-wider block pl-0.5">Game PIN</label>
                     <Input
                       id="join-game-pin"
                       name="pin"

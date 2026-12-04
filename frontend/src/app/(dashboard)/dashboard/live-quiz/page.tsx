@@ -115,8 +115,14 @@ export default function LiveQuizDashboard() {
   const wsRef = useRef<WebSocket | null>(null);
   const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Fetch quizzes and sessions on mount
+  // Fetch quizzes and sessions on mount (pre-select quizId query param if coming from Host Session Again)
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const qId = new URLSearchParams(window.location.search).get("quizId");
+      if (qId) {
+        setSelectedQuizId(qId);
+      }
+    }
     fetchQuizzes();
     fetchSessions();
   }, []);

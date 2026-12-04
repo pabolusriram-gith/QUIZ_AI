@@ -63,7 +63,18 @@ interface Quiz {
   allow_review: boolean;
   randomize_questions: boolean;
   randomize_options: boolean;
+  available_from?: string | null;
+  available_until?: string | null;
 }
+
+const formatDateTimeLocal = (val?: string | null): string => {
+  if (!val) return "";
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(val)) return val;
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 interface PaginatedResponse {
   total: number;
@@ -121,7 +132,7 @@ function ViewModal({ quizId, onClose }: ViewModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -201,6 +212,12 @@ function ViewModal({ quizId, onClose }: ViewModalProps) {
                 <p>Randomize Option Order: <span className="font-semibold text-slate-900 dark:text-white">{details.randomize_options ? "Yes" : "No"}</span></p>
                 <p>Max Attempt Limit: <span className="font-semibold text-slate-900 dark:text-white">{details.max_attempts} attempt{details.max_attempts > 1 ? "s" : ""}</span></p>
                 <p>Adaptive Mode: <span className="font-semibold text-slate-900 dark:text-white">{details.adaptive_mode ? "Enabled" : "Disabled"}</span></p>
+                {details.available_from && (
+                  <p>Available From: <span className="font-semibold text-slate-900 dark:text-white">{new Date(details.available_from).toLocaleString()}</span></p>
+                )}
+                {details.available_until && (
+                  <p>Available Until: <span className="font-semibold text-slate-900 dark:text-white">{new Date(details.available_until).toLocaleString()}</span></p>
+                )}
               </div>
             </div>
 
@@ -297,12 +314,17 @@ function EditModal({ quiz, onClose, onSaved }: EditModalProps) {
   const [randomizeOptions, setRandomizeOptions] = useState(quiz.randomize_options);
   const [department, setDepartment] = useState(quiz.department ?? "");
   const [semester, setSemester] = useState(quiz.semester ?? "");
+  const [availableFrom, setAvailableFrom] = useState(formatDateTimeLocal(quiz.available_from));
+  const [availableUntil, setAvailableUntil] = useState(formatDateTimeLocal(quiz.available_until));
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
     if (!title.trim()) return toast.error("Quiz title is required.");
     if (!subject.trim()) return toast.error("Subject is required.");
     if (duration <= 0) return toast.error("Duration must be greater than 0.");
+    if (availableFrom && availableUntil && new Date(availableUntil) <= new Date(availableFrom)) {
+      return toast.error("Available Until must be later than Available From.");
+    }
 
     setSaving(true);
     try {
@@ -321,6 +343,8 @@ function EditModal({ quiz, onClose, onSaved }: EditModalProps) {
         randomize_options: randomizeOptions,
         department: department || null,
         semester: semester || null,
+        available_from: availableFrom ? new Date(availableFrom).toISOString() : null,
+        available_until: availableUntil ? new Date(availableUntil).toISOString() : null,
       };
 
       const res = await api.put(`/quizzes/${quiz.id}`, payload);
@@ -339,7 +363,7 @@ function EditModal({ quiz, onClose, onSaved }: EditModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -482,6 +506,32 @@ function EditModal({ quiz, onClose, onSaved }: EditModalProps) {
             </div>
           </div>
 
+          {/* Availability Window */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Available From
+              </label>
+              <Input
+                type="datetime-local"
+                value={availableFrom}
+                onChange={(e) => setAvailableFrom(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white h-10"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Available Until
+              </label>
+              <Input
+                type="datetime-local"
+                value={availableUntil}
+                onChange={(e) => setAvailableUntil(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white h-10"
+              />
+            </div>
+          </div>
+
           {/* Status & Visibility */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -610,7 +660,7 @@ function DeleteModal({ quiz, onClose, onDeleted }: DeleteModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -708,7 +758,7 @@ function LiveSessionSetupDialog({ quizId, onClose, onHost }: LiveSessionSetupDia
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

@@ -267,6 +267,7 @@ if settings.CORS_ORIGINS:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Warning", "X-Correlation-ID", "X-Email-Unverified"],
     )
 
 

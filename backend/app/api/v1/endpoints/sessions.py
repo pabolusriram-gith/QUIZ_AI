@@ -1932,8 +1932,12 @@ async def websocket_endpoint(
                                 msg_type="player_left",
                                 payload={"nickname": nickname_clean}
                             )
-                            # Broadcast updated participant list
-                            await broadcast_session_update(pin, session_id, session_status, fresh_db)
+                            # Query fresh session status so a disconnect after end_session never reverts status
+                            sess_status_res = await fresh_db.execute(
+                                select(GameSession.status).where(GameSession.id == session_id)
+                            )
+                            latest_status = sess_status_res.scalar_one_or_none() or session_status
+                            await broadcast_session_update(pin, session_id, latest_status, fresh_db)
                 except Exception as exc:
                     logger.error(
                         "[WS] Error persisting disconnect for nickname=%s session=%s: %s",

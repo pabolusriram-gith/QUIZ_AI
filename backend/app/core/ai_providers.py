@@ -224,13 +224,16 @@ async def execute_resilient_raw_call(provider_name: str, func, *args, **kwargs):
                 reason=f"Transient failure occurred: {e}" if is_trans else f"Non-transient failure: {e}"
             )
             
-            if not is_trans:
-                # Non-transient failure. Do NOT retry.
-                # Open circuit breaker for hard failures (auth, quota, forbidden) so AutoProvider skips it
+            if not is_trans or is_timeout:
+                # Non-transient failure or full provider timeout: do not retry the same provider;
+                # let AutoProvider immediately fail over to the next provider.
                 msg = str(e).lower()
                 if "api key" in msg or "auth" in msg or "unauthorized" in msg or "forbidden" in msg or "insufficient_quota" in msg or "billing" in msg or "insufficient credits" in msg:
                     ai_health_service.force_open_circuit(provider_name, reason=f"Hard authentication or quota failure: {e}")
-                
+
+                if is_timeout:
+                    raise AIProviderUnavailableError(f"{provider_name} request timed out after {timeout_seconds}s")
+
                 # Propagate immediately.
                 raise e
                 

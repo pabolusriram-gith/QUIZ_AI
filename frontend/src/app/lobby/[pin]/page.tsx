@@ -239,7 +239,12 @@ export default function HostLobbyPage() {
 
         if (data.type === "session_update" && payload) {
           if (payload.status !== undefined) {
-            setSession((prev: any) => ({ ...prev, status: payload.status }));
+            setSession((prev: any) => {
+              if (prev?.status === "finished" && payload.status !== "finished") {
+                return prev;
+              }
+              return { ...prev, status: payload.status };
+            });
           }
           if (payload.participants !== undefined) {
             setParticipants(payload.participants);
@@ -544,12 +549,31 @@ export default function HostLobbyPage() {
     ? submissions.reduce((sum, s) => sum + s.time_spent, 0) / submissions.length
     : 0;
 
-  // Answer distribution calculation (mapping A, B, C, D to options)
-  const distribution = (currentQ?.options || []).map((opt: any, index: number) => {
-    const label = String.fromCharCode(65 + index);
-    const count = submissions.filter(s => s.selections?.includes(String(opt.id))).length;
-    return { label, count, text: opt.text, is_correct: opt.is_correct };
-  });
+  // Answer distribution calculation (mapping A, B, C, D to options, or Correct/Incorrect for text types)
+  const isTextQuestion =
+    currentQ?.question_type === "fill_in_the_blank" ||
+    currentQ?.question_type === "short_answer";
+
+  const distribution = isTextQuestion
+    ? [
+        {
+          label: "Correct",
+          count: submissions.filter(s => s.correct).length,
+          text: "Accepted Answer",
+          is_correct: true
+        },
+        {
+          label: "Incorrect",
+          count: submissions.filter(s => !s.correct).length,
+          text: "Other / Incorrect",
+          is_correct: false
+        }
+      ]
+    : (currentQ?.options || []).map((opt: any, index: number) => {
+        const label = String.fromCharCode(65 + index);
+        const count = submissions.filter(s => s.selections?.includes(String(opt.id))).length;
+        return { label, count, text: opt.text, is_correct: opt.is_correct };
+      });
 
   // --- RENDERING LOBBY STATE (LOBBY WAIT VIEW) ---
   if (session.status === "waiting") {
@@ -743,7 +767,11 @@ export default function HostLobbyPage() {
         onResume={() => runHostCommand("resume", () => api.post(`/sessions/${pin}/resume`))}
         onExtend={() => runHostCommand("extend", () => api.post(`/sessions/${pin}/extend-timer`))}
         onNext={() => runHostCommand("next", () => api.post(`/sessions/${pin}/next-question`))}
-        onEnd={() => runHostCommand("end", () => api.post(`/sessions/${pin}/end`))}
+        onEnd={() => runHostCommand("end", async () => {
+          const res = await api.post(`/sessions/${pin}/end`);
+          setSession(res.data);
+          return res;
+        })}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

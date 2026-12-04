@@ -19,7 +19,11 @@ export default function ProfilePage() {
       {/* Reusable page header */}
       <PageHeader
         title="Profile"
-        description="View and verify your teacher identity details."
+        description={
+          currentUser?.role === "student"
+            ? "View and verify your student identity details."
+            : "View and verify your teacher identity details."
+        }
       />
 
       {/* Profile Card */}
@@ -35,7 +39,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <h3 className="text-xl font-bold text-foreground font-display">
-              {currentUser?.full_name || "QuizVerse Teacher"}
+              {currentUser?.full_name || (currentUser?.role === "student" ? "QuizVerse Student" : "QuizVerse Teacher")}
             </h3>
             <p className="text-sm text-muted-foreground font-medium mt-0.5">{currentUser?.email}</p>
           </div>

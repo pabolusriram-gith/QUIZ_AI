@@ -60,6 +60,7 @@ function AssessmentContent() {
   // Validation Passcode
   const [accessCode, setAccessCode] = useState("");
   const [isSubmittingCode, setIsSubmittingCode] = useState(false);
+  const [instructionsError, setInstructionsError] = useState<string | null>(null);
 
   // Playback Navigation & State
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -127,6 +128,10 @@ function AssessmentContent() {
   const currentIdxRef = useRef(currentIdx);
   const attemptRef = useRef(attempt);
   const timeSpentSecondsRef = useRef(timeSpentSeconds);
+  const isSubmittedRef = useRef(isSubmitted);
+  const timerStartedRef = useRef(timerStarted);
+  const questionTimeLeftRef = useRef(questionTimeLeft);
+  const sessionRef = useRef(session);
 
   // TTS State
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -180,6 +185,10 @@ function AssessmentContent() {
   useEffect(() => { currentIdxRef.current = currentIdx; }, [currentIdx]);
   useEffect(() => { attemptRef.current = attempt; }, [attempt]);
   useEffect(() => { timeSpentSecondsRef.current = timeSpentSeconds; }, [timeSpentSeconds]);
+  useEffect(() => { isSubmittedRef.current = isSubmitted; }, [isSubmitted]);
+  useEffect(() => { timerStartedRef.current = timerStarted; }, [timerStarted]);
+  useEffect(() => { questionTimeLeftRef.current = questionTimeLeft; }, [questionTimeLeft]);
+  useEffect(() => { sessionRef.current = session; }, [session]);
 
   // Establish WebSocket connection & State Recovery
   useEffect(() => {
@@ -574,7 +583,8 @@ function AssessmentContent() {
       setInstructions(res.data);
       if (res.data.has_active_attempt && res.data.active_attempt_id) {
         toast.success("Restoring your previous in-progress session...");
-        startAttempt(res.data.active_attempt_id);
+        const resumeRes = await api.post(`/quizzes/${id}/attempts`, {});
+        startAttempt(resumeRes.data);
       } else if (isLiveMode) {
         handleStartQuiz();
       } else {
@@ -605,24 +615,29 @@ function AssessmentContent() {
   };
 
   const handleStartQuiz = async () => {
+    setInstructionsError(null);
     if (instructions?.requires_access_code && !accessCode.trim()) {
-      toast.error("Please enter the quiz access passcode.");
+      const msg = "Please enter the quiz access passcode.";
+      setInstructionsError(msg);
+      toast.error(msg);
       return;
     }
 
     try {
       setIsSubmittingCode(true);
       const res = await api.post(`/quizzes/${id}/attempts`, {
-        access_code: accessCode || undefined
+        access_code: accessCode.trim() || undefined
       });
-      startAttempt(res.data.id);
+      startAttempt(res.data);
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || "Passcode verification failed.");
+      const msg = err.response?.data?.detail || "Passcode verification failed.";
+      setInstructionsError(msg);
+      toast.error(msg);
       setIsSubmittingCode(false);
     }
   };
 
-  const startAttempt = async (attemptId: string) => {
+  const startAttempt = async (sessionOrAttemptId: any) => {
     try {
       setLoading(true);
       const quizRes = await api.get(`/quizzes/${id}`);
@@ -634,16 +649,13 @@ function AssessmentContent() {
       });
       setQuestionsMap(qMap);
 
-      const attemptRes = await api.put(`/quizzes/${id}/attempts/${attemptId}/save-progress`, {
-        answers: {},
-        question_analytics: {},
-        time_spent_seconds: 0,
-        tab_switch_count: 0,
-        fullscreen_exit_count: 0,
-        copy_paste_count: 0
-      });
-      
-      const session = attemptRes.data;
+      let session = sessionOrAttemptId;
+      if (typeof sessionOrAttemptId === "string") {
+        // Fallback: fetch existing/active attempt without wiping saved progress
+        const attemptRes = await api.post(`/quizzes/${id}/attempts`, {});
+        session = attemptRes.data;
+      }
+
       setAttempt(session);
       setAnswers(session.answers || {});
       setAnalytics(session.question_analytics || {});
@@ -837,6 +849,43 @@ function AssessmentContent() {
     }
   };
 
+  const evaluateAnswerCorrectness = (qMeta: any, selections: string[]) => {
+    if (!qMeta || !selections || selections.length === 0) return false;
+    if (qMeta.question_type === "fill_in_the_blank" || qMeta.question_type === "short_answer") {
+      const typed = (selections[0] || "").trim().toLowerCase();
+      if (!typed) return false;
+      const accepted = (qMeta.options || [])
+        .map((o: any) => (o.text || "").trim().toLowerCase())
+        .filter(Boolean);
+      return accepted.includes(typed);
+    }
+    const correctOptionIds = (qMeta.options || [])
+      .filter((o: any) => o.is_correct)
+      .map((o: any) => String(o.id));
+    if (qMeta.question_type === "multiple_select") {
+      return selections.length === correctOptionIds.length && selections.every((v: string) => correctOptionIds.includes(v));
+    }
+    return correctOptionIds.includes(selections[0]);
+  };
+
+  const emitLiveAnswer = (qId: string, selections: string[]) => {
+    if (isLiveMode && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const qMeta = questionsMap[qId];
+      const isCorrect = evaluateAnswerCorrectness(qMeta, selections);
+      wsRef.current.send(JSON.stringify({
+        type: "submit_answer",
+        payload: {
+          nickname,
+          question_id: qId,
+          selections,
+          correct: isCorrect,
+          score: isCorrect ? (qMeta?.marks || 1) : 0,
+          time_spent: analyticsTimeRef.current[qId] || 1
+        }
+      }));
+    }
+  };
+
   const selectAnswer = (qId: string, value: string, isMulti: boolean) => {
     const current = answersRef.current[qId] || [];
     let updated;
@@ -851,27 +900,7 @@ function AssessmentContent() {
     answersRef.current = newAnswers;
     setAnswers(newAnswers);
     saveProgressPayload(newAnswers, flaggedRef.current);
-
-    // In Live Slido Mode: broadcast answer update immediately to Host
-    if (isLiveMode && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      const qMeta = questionsMap[qId];
-      const correctOptionIds = qMeta?.options?.filter((o: any) => o.is_correct).map((o: any) => String(o.id)) || [];
-      const isCorrect = isMulti
-        ? updated.length === correctOptionIds.length && updated.every((v: string) => correctOptionIds.includes(v))
-        : updated.length > 0 && correctOptionIds.includes(updated[0]);
-
-      wsRef.current.send(JSON.stringify({
-        type: "submit_answer",
-        payload: {
-          nickname,
-          question_id: qId,
-          selections: updated,
-          correct: isCorrect,
-          score: isCorrect ? (qMeta?.marks || 1) : 0,
-          time_spent: analyticsTimeRef.current[qId] || 1
-        }
-      }));
-    }
+    emitLiveAnswer(qId, updated);
   };
 
   const handleTextInput = (qId: string, text: string) => {
@@ -879,20 +908,7 @@ function AssessmentContent() {
     answersRef.current = newAnswers;
     setAnswers(newAnswers);
     saveProgressPayload(newAnswers, flaggedRef.current);
-
-    if (isLiveMode && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({
-        type: "submit_answer",
-        payload: {
-          nickname,
-          question_id: qId,
-          selections: [text],
-          correct: false,
-          score: 0,
-          time_spent: analyticsTimeRef.current[qId] || 1
-        }
-      }));
-    }
+    emitLiveAnswer(qId, [text]);
   };
 
   const toggleFlagged = (qId: string) => {
@@ -981,6 +997,15 @@ function AssessmentContent() {
   };
 
   const triggerAutoSave = (timeVal: number) => {
+    if (
+      isLiveMode &&
+      (!timerStartedRef.current ||
+        isSubmittedRef.current ||
+        (questionTimeLeftRef.current !== null && questionTimeLeftRef.current <= 0) ||
+        sessionRef.current?.answers_locked)
+    ) {
+      return;
+    }
     saveProgressPayload(answersRef.current, flaggedRef.current, timeVal);
   };
 
@@ -1192,6 +1217,45 @@ function AssessmentContent() {
             </div>
           )}
 
+          {!instructions?.has_active_attempt && (instructions?.max_attempts ?? 0) > 0 && (instructions?.attempts_taken ?? 0) >= (instructions?.max_attempts ?? 0) && (
+            <div className="p-4 bg-rose-500/10 border border-rose-500/25 rounded-xl flex gap-3 text-xs text-rose-600 dark:text-rose-400">
+              <Lock className="h-5 w-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold">Maximum Attempts Reached</span>
+                <p className="text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
+                  You have used all {instructions.max_attempts} allowed attempt{instructions.max_attempts > 1 ? "s" : ""} for this assessment.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {instructions?.requires_access_code && !instructions?.has_active_attempt && (
+            <div className="space-y-2 p-4 bg-slate-100/80 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl">
+              <label htmlFor="quiz-access-code" className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 text-indigo-500" />
+                <span>Access Passcode Required</span>
+              </label>
+              <Input
+                id="quiz-access-code"
+                name="accessCode"
+                type="text"
+                value={accessCode}
+                onChange={(e) => {
+                  setAccessCode(e.target.value);
+                  if (instructionsError) setInstructionsError(null);
+                }}
+                placeholder="Enter instructor passcode"
+                className="bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white h-10 text-sm font-medium"
+              />
+            </div>
+          )}
+
+          {instructionsError && (
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+              {instructionsError}
+            </div>
+          )}
+
           <div className="flex justify-between items-center pt-2">
             <Button
               variant="outline"
@@ -1202,7 +1266,12 @@ function AssessmentContent() {
             </Button>
 
             <Button
-              disabled={isSubmittingCode || Boolean(instructions?.is_closed) || Boolean(instructions?.is_future)}
+              disabled={
+                isSubmittingCode ||
+                Boolean(instructions?.is_closed) ||
+                Boolean(instructions?.is_future) ||
+                (!instructions?.has_active_attempt && (instructions?.max_attempts ?? 0) > 0 && (instructions?.attempts_taken ?? 0) >= (instructions?.max_attempts ?? 0))
+              }
               onClick={handleStartQuiz}
               className="rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold px-6 h-11 flex items-center gap-2 border-none cursor-pointer shadow-md shadow-indigo-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -1211,6 +1280,8 @@ function AssessmentContent() {
                   ? "Quiz Closed"
                   : instructions?.is_future
                   ? "Not Open Yet"
+                  : !instructions?.has_active_attempt && (instructions?.max_attempts ?? 0) > 0 && (instructions?.attempts_taken ?? 0) >= (instructions?.max_attempts ?? 0)
+                  ? "Maximum Attempts Reached"
                   : isSubmittingCode
                   ? "Verifying..."
                   : "Start Attempt"}
@@ -1370,12 +1441,7 @@ function AssessmentContent() {
           onSubmit={async () => {
             await saveProgressPayload();
             setIsSubmitted(true);
-            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-              wsRef.current.send(JSON.stringify({
-                type: "question_loaded",
-                payload: { nickname }
-              }));
-            }
+            emitLiveAnswer(qData.id, answersRef.current[qData.id] || []);
           }}
           onSpeak={() => speakQuestion(qData.text)}
         />

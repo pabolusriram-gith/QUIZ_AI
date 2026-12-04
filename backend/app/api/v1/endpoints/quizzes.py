@@ -678,6 +678,10 @@ async def read_quizzes(
             "fullscreen_required": quiz.fullscreen_required,
             "adaptive_mode": quiz.adaptive_mode,
             "allow_review": quiz.allow_review,
+            "randomize_questions": quiz.randomize_questions,
+            "randomize_options": quiz.randomize_options,
+            "available_from": quiz.available_from.isoformat() if quiz.available_from else None,
+            "available_until": quiz.available_until.isoformat() if quiz.available_until else None,
             "game_session_pin": session_pin
         })
 
