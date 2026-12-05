@@ -273,7 +273,7 @@ export default function ImportQuestionBankModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/80 dark:bg-slate-950/85 backdrop-blur-md"
+        className="fixed inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-md"
         onClick={onClose}
       />
 
@@ -283,10 +283,10 @@ export default function ImportQuestionBankModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={{ duration: 0.2 }}
-        className="relative z-10 w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-indigo-400/25 bg-white dark:bg-[#0c193e] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden my-8"
+        className="relative z-10 w-full max-w-2xl rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden my-8"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-indigo-400/20 bg-slate-50/50 dark:bg-[#0a1538]/60">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
               <UploadCloud className="h-5 w-5" />
@@ -334,10 +334,10 @@ export default function ImportQuestionBankModal({
                   setSelectedQuizId(e.target.value);
                   if (file) handleValidateFile(file, e.target.value);
                 }}
-                className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#132356]/85 border border-slate-200 dark:border-indigo-400/30 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer shadow-xs"
+                className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer shadow-xs"
               >
                 {quizzes.map((q) => (
-                  <option key={q.id} value={q.id} className="bg-white dark:bg-[#0c193e] py-1">
+                  <option key={q.id} value={q.id} className="bg-white dark:bg-slate-800 py-1">
                     {q.title} ({q.subject}) &bull; {q.questions_count} current questions
                   </option>
                 ))}
@@ -544,7 +544,7 @@ export default function ImportQuestionBankModal({
                       {previewQuestions.slice(0, 15).map((q, idx) => (
                         <div
                           key={idx}
-                          className="p-2.5 rounded-xl bg-white dark:bg-[#0c193e] border border-slate-200 dark:border-indigo-400/20 space-y-1.5 text-xs"
+                          className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="font-bold text-slate-900 dark:text-white line-clamp-2">
@@ -588,7 +588,7 @@ export default function ImportQuestionBankModal({
         </div>
 
         {/* Modal Action Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-indigo-400/20 bg-slate-50/70 dark:bg-[#0a1538]/70">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80">
           <button
             type="button"
             onClick={onClose}

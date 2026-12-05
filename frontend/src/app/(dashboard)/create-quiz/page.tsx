@@ -1846,7 +1846,7 @@ function CreateQuizContent() {
     };
 
     return (
-      <div className="bg-slate-100/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-2.5 sm:p-4 flex items-center justify-between select-none mb-6 overflow-x-auto no-scrollbar">
+      <div className="bg-slate-100/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-2.5 sm:p-4 flex items-center justify-between select-none mb-6 overflow-x-auto no-scrollbar">
         <div className="flex items-center w-full justify-between sm:justify-around md:justify-center md:gap-12 min-w-max px-1">
           {steps.map((step, idx) => {
             const isActive = activeTab === step.id;
@@ -1956,7 +1956,7 @@ function CreateQuizContent() {
                 <Button
                   variant="outline"
                   onClick={handleExitEditor}
-                  className="rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#121c33]/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#172442] font-semibold px-2.5 sm:px-3.5 cursor-pointer h-9 sm:h-10 border flex items-center gap-1.5 text-xs transition-colors"
+                  className="rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-slate-700 font-semibold px-2.5 sm:px-3.5 cursor-pointer h-9 sm:h-10 border flex items-center gap-1.5 text-xs transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   <span className="hidden xs:inline sm:inline">Exit</span>
@@ -1996,7 +1996,7 @@ function CreateQuizContent() {
                 <Button
                   variant="outline"
                   onClick={() => setView("choice")}
-                  className="rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#121c33]/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#172442] font-semibold px-3 sm:px-4 cursor-pointer h-9 sm:h-10 text-xs border flex items-center gap-1.5 transition-colors"
+                  className="rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-slate-700 font-semibold px-3 sm:px-4 cursor-pointer h-9 sm:h-10 text-xs border flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   <span>Change Workflow</span>
@@ -2004,7 +2004,7 @@ function CreateQuizContent() {
               )}
               <Link
                 href="/dashboard"
-                className={buttonVariants({ variant: "outline", className: "rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-[#121c33]/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#172442] font-semibold px-3 sm:px-4 cursor-pointer h-9 sm:h-10 text-xs border flex items-center gap-1.5 transition-colors" })}
+                className={buttonVariants({ variant: "outline", className: "rounded-xl border-slate-200 dark:border-slate-700/70 bg-slate-100/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-slate-700 font-semibold px-3 sm:px-4 cursor-pointer h-9 sm:h-10 text-xs border flex items-center gap-1.5 transition-colors" })}
               >
                 {view === "choice" && <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                 <span>Dashboard</span>
@@ -2301,7 +2301,7 @@ function CreateQuizContent() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 flex flex-col items-center justify-center min-h-[400px] shadow-2xl"
+            className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 flex flex-col items-center justify-center min-h-[400px] shadow-2xl"
           >
             <AILoader
               steps={
@@ -2355,7 +2355,7 @@ function CreateQuizContent() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column: AI Parameters */}
             <div className="lg:col-span-1 space-y-6">
-              <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+              <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Sparkles className="h-4.5 w-4.5 text-cyan-500 dark:text-cyan-400" />
                   <span>AI Engine Settings</span>
@@ -2371,7 +2371,7 @@ function CreateQuizContent() {
                         setAiProvider(e.target.value);
                         setAiModel(""); // Reset specific model
                       }}
-                      className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
+                      className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
                     >
                       {providers.map((p) => {
                         let label = p.name;
@@ -2405,7 +2405,7 @@ function CreateQuizContent() {
                           ? "e.g. gemini-3.5-flash-lite" 
                           : "Leave blank for default"
                       }
-                      className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
+                      className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
                     />
                   </div>
 
@@ -2418,7 +2418,7 @@ function CreateQuizContent() {
                       onChange={(e) => setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value))))}
                       min={1}
                       max={30}
-                      className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
+                      className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
                     />
                   </div>
 
@@ -2428,7 +2428,7 @@ function CreateQuizContent() {
                     <select
                       value={difficulty}
                       onChange={(e) => setDifficulty(e.target.value as "easy" | "medium" | "hard")}
-                      className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
+                      className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
                     >
                       <option value="easy" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Easy</option>
                       <option value="medium" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Medium</option>
@@ -2442,7 +2442,7 @@ function CreateQuizContent() {
                     <select
                       value={quizStyle}
                       onChange={(e) => setQuizStyle(e.target.value)}
-                      className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
+                      className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
                     >
                       <option value="mixed" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Mixed (Standard)</option>
                       <option value="exam" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Exam Mode</option>
@@ -2462,7 +2462,7 @@ function CreateQuizContent() {
                     <select
                       value={questionQuality}
                       onChange={(e) => setQuestionQuality(e.target.value as "fast" | "balanced" | "premium")}
-                      className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
+                      className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-cyan-500/50 outline-none"
                     >
                       <option value="fast" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Fast (Lower latency, simple questions)</option>
                       <option value="balanced" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Balanced (Standard reasoning)</option>
@@ -2536,7 +2536,7 @@ function CreateQuizContent() {
                       value={courseOutcomes}
                       onChange={(e) => setCourseOutcomes(e.target.value)}
                       placeholder="e.g. CO1, CO2, LO3"
-                      className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
+                      className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
                     />
                   </div>
 
@@ -2553,7 +2553,7 @@ function CreateQuizContent() {
                         value={quiz.title}
                         onChange={(e) => setQuiz({ ...quiz, title: e.target.value })}
                         placeholder="Leave blank to generate automatically"
-                        className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
+                        className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
                       />
                     </div>
                     <div className="space-y-1">
@@ -2563,7 +2563,7 @@ function CreateQuizContent() {
                         value={quiz.subject}
                         onChange={(e) => setQuiz({ ...quiz, subject: e.target.value })}
                         placeholder="Leave blank to generate automatically"
-                        className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
+                        className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
                       />
                     </div>
                     <div className="space-y-1">
@@ -2573,7 +2573,7 @@ function CreateQuizContent() {
                         onChange={(e) => setQuiz({ ...quiz, description: e.target.value })}
                         placeholder="Leave blank to generate automatically"
                         rows={2}
-                        className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50 outline-none transition-colors resize-none"
+                        className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50 outline-none transition-colors resize-none"
                       />
                     </div>
                   </div>
@@ -2583,7 +2583,7 @@ function CreateQuizContent() {
 
             {/* Right Column: Source Material Configuration */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-6">
+              <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-6">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <FileText className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
                   <span>Context Source Material</span>
@@ -2711,7 +2711,7 @@ function CreateQuizContent() {
                             type="button"
                             disabled={!topic.trim() || isRecording}
                             onClick={() => setIsPreviewOpen(true)}
-                            className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-[#121c33] hover:bg-slate-200 dark:hover:bg-[#182645] text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-200 dark:border-slate-700/60 cursor-pointer flex items-center gap-2 transition-colors"
+                            className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-200 dark:border-slate-700/60 cursor-pointer flex items-center gap-2 transition-colors"
                           >
                             <FileText className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
                             <span>Preview Prompt</span>
@@ -2723,7 +2723,7 @@ function CreateQuizContent() {
                             className={`h-10 px-4 rounded-xl font-semibold text-xs border border-slate-200 dark:border-slate-700/60 cursor-pointer flex items-center gap-2 transition-all duration-200 ${
                               isRecording
                                 ? "bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/25"
-                                : "bg-slate-100 dark:bg-[#121c33] hover:bg-slate-200 dark:hover:bg-[#182645] text-slate-700 dark:text-slate-300"
+                                : "bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"
                             }`}
                             title={isRecording ? "Stop voice input" : "Voice input (Speech-to-text)"}
                           >
@@ -2735,7 +2735,7 @@ function CreateQuizContent() {
                             type="button"
                             disabled={isRecording}
                             onClick={() => setSourceType("file")}
-                            className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-[#121c33] hover:bg-slate-200 dark:hover:bg-[#182645] text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-200 dark:border-slate-700/60 cursor-pointer flex items-center gap-2 transition-colors"
+                            className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-200 dark:border-slate-700/60 cursor-pointer flex items-center gap-2 transition-colors"
                             title="Switch to document upload mode"
                           >
                             <Plus className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
@@ -2790,7 +2790,7 @@ function CreateQuizContent() {
                         onChange={(e) => setText(e.target.value)}
                         placeholder="Paste guidelines details, textbook excerpts, or notes here..."
                         rows={6}
-                        className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50 outline-none"
+                        className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50 outline-none"
                       />
                     </div>
                   )}
@@ -2874,7 +2874,7 @@ function CreateQuizContent() {
                               type="button"
                               disabled={aiLoading}
                               onClick={() => pdfFileInputRef.current?.click()}
-                              className="h-11 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-[#121c33] hover:bg-slate-200 dark:hover:bg-[#182645] hover:border-cyan-500/30 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="h-11 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 hover:border-cyan-500/30 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <FileText className="h-4 w-4 text-rose-500 dark:text-rose-400" />
                               <span>Upload PDF</span>
@@ -2896,7 +2896,7 @@ function CreateQuizContent() {
                               type="button"
                               disabled={aiLoading}
                               onClick={() => pptFileInputRef.current?.click()}
-                              className="h-11 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-[#121c33] hover:bg-slate-200 dark:hover:bg-[#182645] hover:border-cyan-500/30 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="h-11 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 hover:border-cyan-500/30 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <Presentation className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                               <span>Upload PPT / PPTX</span>
@@ -2917,7 +2917,7 @@ function CreateQuizContent() {
                         </div>
                       ) : (
                         /* Uploaded file preview card (Premium Styling) */
-                        <div className="max-w-md mx-auto p-5 rounded-2xl bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/80 space-y-4 shadow-xl relative overflow-hidden">
+                        <div className="max-w-md mx-auto p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/80 space-y-4 shadow-xl relative overflow-hidden">
                           <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
                             <span className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                               Uploaded Document
@@ -2991,7 +2991,7 @@ function CreateQuizContent() {
                       onChange={(e) => setCustomPrompt(e.target.value)}
                       placeholder="e.g. 'Use scenario-based application questions', 'Avoid math calculation equations'..."
                       rows={2}
-                      className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50 outline-none"
+                      className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50 outline-none"
                     />
                   </div>
 
@@ -3003,7 +3003,7 @@ function CreateQuizContent() {
                         value={questionDistribution}
                         onChange={(e) => setQuestionDistribution(e.target.value)}
                         placeholder="e.g. 40% Easy, 60% Medium..."
-                        className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
+                        className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
                       />
                     </div>
                   </div>
@@ -3057,7 +3057,7 @@ function CreateQuizContent() {
                   className="grid grid-cols-1 md:grid-cols-3 gap-6"
                 >
                   <div className="md:col-span-2 space-y-6">
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                       <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <FileText className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
                         <span>General Metadata</span>
@@ -3071,7 +3071,7 @@ function CreateQuizContent() {
                             value={quiz.title}
                             onChange={(e) => setQuiz({ ...quiz, title: e.target.value })}
                             placeholder="Enter a descriptive quiz title..."
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3082,7 +3082,7 @@ function CreateQuizContent() {
                             onChange={(e) => setQuiz({ ...quiz, description: e.target.value })}
                             placeholder="Add guidelines, syllabus scope, or details..."
                             rows={3}
-                            className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50 outline-none transition-colors"
+                            className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50 outline-none transition-colors"
                           />
                         </div>
 
@@ -3093,7 +3093,7 @@ function CreateQuizContent() {
                             value={quiz.subject}
                             onChange={(e) => setQuiz({ ...quiz, subject: e.target.value })}
                             placeholder="e.g. Computer Science"
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3104,7 +3104,7 @@ function CreateQuizContent() {
                             value={quiz.department}
                             onChange={(e) => setQuiz({ ...quiz, department: e.target.value })}
                             placeholder="e.g. Software Engineering"
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3115,7 +3115,7 @@ function CreateQuizContent() {
                             value={quiz.semester}
                             onChange={(e) => setQuiz({ ...quiz, semester: e.target.value })}
                             placeholder="e.g. Fall 2026"
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3127,7 +3127,7 @@ function CreateQuizContent() {
                             onChange={(e) => setQuiz({ ...quiz, pass_percentage: Number(e.target.value) })}
                             min={0}
                             max={100}
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3136,7 +3136,7 @@ function CreateQuizContent() {
                           <select
                             value={quiz.marks_mode || "default"}
                             onChange={(e) => handleToggleMarksMode(e.target.value as "default" | "auto")}
-                            className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
+                            className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
                           >
                             <option value="default" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Default Marks (Constant)</option>
                             <option value="auto" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Auto Marks (Scale by Difficulty)</option>
@@ -3151,7 +3151,7 @@ function CreateQuizContent() {
                               value={quiz.default_marks || 1}
                               onChange={(e) => handleDefaultMarksChange(Math.max(1, Number(e.target.value)))}
                               min={1}
-                              className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                              className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                             />
                           </div>
                         )}
@@ -3164,7 +3164,7 @@ function CreateQuizContent() {
                     {(() => {
                       const { checks, score, isReady } = getPublishReadiness();
                       return (
-                        <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                        <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                           <div className="flex items-center justify-between">
                             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                               <ShieldAlert className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
@@ -3276,7 +3276,7 @@ function CreateQuizContent() {
                       );
                     })()}
 
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                       <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Settings className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
                         <span>Security & Access</span>
@@ -3291,7 +3291,7 @@ function CreateQuizContent() {
                               value={quiz.quiz_code}
                               onChange={(e) => setQuiz({ ...quiz, quiz_code: e.target.value })}
                               placeholder="e.g. MATH-101"
-                              className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                              className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                             />
                             <button
                               type="button"
@@ -3308,7 +3308,7 @@ function CreateQuizContent() {
                           <select
                             value={quiz.visibility}
                             onChange={(e) => setQuiz({ ...quiz, visibility: e.target.value as "public" | "private" })}
-                            className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
+                            className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
                           >
                             <option value="public" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Public (All Classroom)</option>
                             <option value="private" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Private (Invite Only)</option>
@@ -3322,7 +3322,7 @@ function CreateQuizContent() {
                             value={quiz.max_attempts}
                             onChange={(e) => setQuiz({ ...quiz, max_attempts: Number(e.target.value) })}
                             min={1}
-                            className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                            className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                           />
                         </div>
 
@@ -3403,7 +3403,7 @@ function CreateQuizContent() {
                 >
                   <div className="md:col-span-2 space-y-6">
                     {/* TIMING CONFIGURATION */}
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                       <div className="flex items-center justify-between">
                         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <Clock className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
@@ -3438,7 +3438,7 @@ function CreateQuizContent() {
                               className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                                 quiz.timer_mode === mode.id
                                   ? "bg-indigo-500/10 dark:bg-indigo-500/15 border-indigo-500/50 shadow-[0_0_15px_rgba(99,102,241,0.1)] text-indigo-700 dark:text-indigo-300 font-bold ring-1 ring-indigo-500/30"
-                                  : "bg-slate-100/70 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-[#182645] hover:text-slate-900 dark:hover:text-slate-200"
+                                  : "bg-slate-100/70 dark:bg-slate-700/70 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-200"
                               }`}
                             >
                               <div className="text-xs font-bold">{mode.label}</div>
@@ -3480,7 +3480,7 @@ function CreateQuizContent() {
                                   value={quiz.overall_time_limit_seconds || ""}
                                   onChange={(e) => setQuiz({ ...quiz, overall_time_limit_seconds: e.target.value ? Number(e.target.value) : null })}
                                   placeholder="Enter custom seconds..."
-                                  className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                                  className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                                 />
                               </div>
                               {/* Auto submit toggler */}
@@ -3524,7 +3524,7 @@ function CreateQuizContent() {
                       </div>
                     </div>
                       {/* Assessment Windows & Instructions Panel */}
-                      <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                      <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <Clock className="h-4.5 w-4.5 text-cyan-500 dark:text-cyan-400" />
                           <span>Schedule & Guidelines</span>
@@ -3546,7 +3546,7 @@ function CreateQuizContent() {
                                   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
                                 })()}
                                 onChange={(e) => setQuiz({ ...quiz, available_from: e.target.value || null })}
-                                className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
+                                className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
                               />
                             </div>
                             <div className="space-y-1.5">
@@ -3563,7 +3563,7 @@ function CreateQuizContent() {
                                   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
                                 })()}
                                 onChange={(e) => setQuiz({ ...quiz, available_until: e.target.value || null })}
-                                className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
+                                className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white text-xs focus:border-indigo-500/50 outline-none"
                               />
                             </div>
                           </div>
@@ -3575,7 +3575,7 @@ function CreateQuizContent() {
                               value={quiz.access_code || ""}
                               onChange={(e) => setQuiz({ ...quiz, access_code: e.target.value })}
                               placeholder="e.g. SECURE123"
-                              className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                              className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                             />
                           </div>
 
@@ -3586,14 +3586,14 @@ function CreateQuizContent() {
                               onChange={(e) => setQuiz({ ...quiz, custom_instructions: e.target.value })}
                               placeholder="Provide custom instructions to display before starting..."
                               rows={3}
-                              className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
+                              className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
                             />
                           </div>
                         </div>
                       </div>
 
                       {/* Result Visibility & Review Permissions Panel */}
-                      <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-6 space-y-4">
+                      <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-6 space-y-4">
                         <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <FileText className="h-4.5 w-4.5 text-indigo-500 dark:text-indigo-400" />
                           <span>Result Visibility & Permissions</span>
@@ -3605,7 +3605,7 @@ function CreateQuizContent() {
                             <select
                               value={quiz.result_visibility}
                               onChange={(e) => setQuiz({ ...quiz, result_visibility: e.target.value as any })}
-                              className="w-full bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
+                              className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 px-3 text-slate-800 dark:text-slate-200 font-medium text-sm focus:border-indigo-500/50 outline-none"
                             >
                               <option value="immediate" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">Immediate Release (Upon Submission)</option>
                               <option value="after_due_date" className="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100">After Due Date (Requires End Date)</option>
@@ -3680,7 +3680,7 @@ function CreateQuizContent() {
                   className="space-y-4"
                 >
                   {/* Mobile Question Selector Strip (Shown on screens < lg) */}
-                  <div className="block lg:hidden bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm space-y-2">
+                  <div className="block lg:hidden bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                         <ListTodo className="h-3.5 w-3.5 text-indigo-500" />
@@ -3729,7 +3729,7 @@ function CreateQuizContent() {
                   <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                     {/* Desktop Sidebar list */}
                     <div className="hidden lg:block lg:col-span-1 space-y-4">
-                      <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-4 space-y-3">
+                      <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Questions List</span>
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
@@ -3836,11 +3836,11 @@ function CreateQuizContent() {
                     {/* Main editing area */}
                     <div className="lg:col-span-3 space-y-6">
                       {quiz.questions[selectedQuestionIndex] ? (
-                        <div className="relative bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(2,6,17,0.4)] rounded-2xl p-4 sm:p-6 space-y-6">
+                        <div className="relative bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(15,23,42,0.35)] rounded-2xl p-4 sm:p-6 space-y-6">
 
                           {/* Targeted Regeneration Loading Overlay */}
                           {regeneratingIndex === selectedQuestionIndex && (
-                            <div className="absolute inset-0 bg-slate-100/90 dark:bg-[#060b18]/90 backdrop-blur-[2px] rounded-2xl z-20 flex flex-col items-center justify-center space-y-3">
+                            <div className="absolute inset-0 bg-slate-100/90 dark:bg-slate-900/90 backdrop-blur-[2px] rounded-2xl z-20 flex flex-col items-center justify-center space-y-3">
                               <div className="h-10 w-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500 dark:text-cyan-400 shadow-lg shadow-cyan-500/10">
                                 <RefreshCw className="h-5 w-5 animate-spin text-cyan-500 dark:text-cyan-400" />
                               </div>
@@ -3975,7 +3975,7 @@ function CreateQuizContent() {
                               <select
                                 value={quiz.questions[selectedQuestionIndex].question_type}
                                 onChange={(e) => updateQuestionField("question_type", e.target.value)}
-                                className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 h-10 text-slate-900 dark:text-white font-semibold text-xs focus:border-indigo-500/50 outline-none transition-colors"
+                                className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 h-10 text-slate-900 dark:text-white font-semibold text-xs focus:border-indigo-500/50 outline-none transition-colors"
                               >
                                 <option value="multiple_choice">Multiple Choice</option>
                                 <option value="multiple_select">Multiple Select</option>
@@ -3990,7 +3990,7 @@ function CreateQuizContent() {
                               <select
                                 value={quiz.questions[selectedQuestionIndex].difficulty}
                                 onChange={(e) => updateQuestionField("difficulty", e.target.value)}
-                                className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 h-10 text-slate-900 dark:text-white font-semibold text-xs focus:border-indigo-500/50 outline-none transition-colors"
+                                className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 h-10 text-slate-900 dark:text-white font-semibold text-xs focus:border-indigo-500/50 outline-none transition-colors"
                               >
                                 <option value="easy">Easy</option>
                                 <option value="medium">Medium</option>
@@ -4006,7 +4006,7 @@ function CreateQuizContent() {
                                 max={100}
                                 value={quiz.questions[selectedQuestionIndex].marks}
                                 onChange={(e) => updateQuestionField("marks", parseInt(e.target.value) || 1)}
-                                className="bg-slate-100/70 dark:bg-[#121c33]/75 border-slate-200 dark:border-slate-700/60 text-slate-900 dark:text-white font-semibold text-xs h-10 rounded-xl"
+                                className="bg-slate-100/70 dark:bg-slate-700/75 border-slate-200 dark:border-slate-700/60 text-slate-900 dark:text-white font-semibold text-xs h-10 rounded-xl"
                               />
                             </div>
 
@@ -4019,7 +4019,7 @@ function CreateQuizContent() {
                                 max={10}
                                 value={quiz.questions[selectedQuestionIndex].negative_marks || 0}
                                 onChange={(e) => updateQuestionField("negative_marks", parseFloat(e.target.value) || 0)}
-                                className="bg-slate-100/70 dark:bg-[#121c33]/75 border-slate-200 dark:border-slate-700/60 text-slate-900 dark:text-white font-semibold text-xs h-10 rounded-xl"
+                                className="bg-slate-100/70 dark:bg-slate-700/75 border-slate-200 dark:border-slate-700/60 text-slate-900 dark:text-white font-semibold text-xs h-10 rounded-xl"
                               />
                             </div>
                           </div>
@@ -4033,7 +4033,7 @@ function CreateQuizContent() {
                                 onChange={(e) => updateQuestionField("text", e.target.value)}
                                 placeholder="Enter your question statement or scenario..."
                                 rows={3}
-                                className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50 outline-none transition-colors"
+                                className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50 outline-none transition-colors"
                               />
                             </div>
 
@@ -4051,7 +4051,7 @@ function CreateQuizContent() {
                               </div>
 
                               {(quiz.timer_mode === "per_question" || quiz.timer_mode === "both") ? (
-                                <div className="space-y-2 p-2.5 rounded-xl bg-slate-100/70 dark:bg-[#121c33]/75 border border-cyan-500/30">
+                                <div className="space-y-2 p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-700/75 border border-cyan-500/30">
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-1.5">
                                       <Clock className="h-4 w-4 text-cyan-500 shrink-0" />
@@ -4100,7 +4100,7 @@ function CreateQuizContent() {
                                   </p>
                                 </div>
                               ) : (
-                                <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 space-y-1">
+                                <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 space-y-1">
                                   <div className="flex items-center justify-between">
                                     <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
                                       <Clock className="h-3.5 w-3.5 text-slate-400" />
@@ -4185,7 +4185,7 @@ function CreateQuizContent() {
                                       className={`p-4 rounded-2xl border cursor-pointer flex items-center justify-between transition-all ${
                                         opt.is_correct
                                           ? "bg-emerald-500/10 dark:bg-emerald-950/30 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                                          : "bg-slate-100/70 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
+                                          : "bg-slate-100/70 dark:bg-slate-700/70 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600 text-slate-700 dark:text-slate-300"
                                       }`}
                                     >
                                       <div className="flex items-center gap-3">
@@ -4236,7 +4236,7 @@ function CreateQuizContent() {
                                       className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border transition-all duration-200 ${
                                         opt.is_correct && !isTextBased
                                           ? "bg-emerald-500/10 dark:bg-emerald-950/25 border-emerald-500/40 dark:border-emerald-500/30 shadow-sm"
-                                          : "bg-slate-100/70 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600"
+                                          : "bg-slate-100/70 dark:bg-slate-700/70 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600"
                                       }`}
                                     >
                                       {/* Option Letter Indicator */}
@@ -4333,7 +4333,7 @@ function CreateQuizContent() {
                                 onChange={(e) => updateQuestionField("explanation", e.target.value)}
                                 placeholder="Provide feedback details on why answer choice is correct..."
                                 rows={2}
-                                className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
+                                className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
                               />
                             </div>
 
@@ -4344,7 +4344,7 @@ function CreateQuizContent() {
                                 onChange={(e) => updateQuestionField("hint", e.target.value)}
                                 placeholder="Add help/hints hints for students..."
                                 rows={2}
-                                className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
+                                className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-indigo-500/50 outline-none transition-colors"
                               />
                             </div>
                           </div>
@@ -4388,7 +4388,7 @@ function CreateQuizContent() {
                           </div>
                         </div>
                       ) : (
-                        <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-12 text-center text-slate-500">
+                        <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-12 text-center text-slate-500">
                           No questions in this quiz. Click &apos;Add Question&apos; to start.
                         </div>
                       )}
@@ -4405,7 +4405,7 @@ function CreateQuizContent() {
                   className="max-w-3xl mx-auto"
                 >
                   {!simStarted ? (
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 text-center space-y-6 shadow-xl">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 text-center space-y-6 shadow-xl">
                       <div className="h-16 w-16 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto shadow-lg shadow-indigo-500/5">
                         <Play className="h-8 w-8" />
                       </div>
@@ -4434,7 +4434,7 @@ function CreateQuizContent() {
                     </div>
                   ) : simFinished ? (
                     /* SIMULATION FINISHED SUMMARY SCREEN */
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 text-center space-y-6 shadow-xl">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 text-center space-y-6 shadow-xl">
                       <div className="h-16 w-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mx-auto">
                         <Check className="h-8 w-8" />
                       </div>
@@ -4443,7 +4443,7 @@ function CreateQuizContent() {
                         <p className="text-xs text-slate-500 dark:text-slate-400">Assessment simulation complete. Here are the grades.</p>
                       </div>
 
-                      <div className="inline-block p-6 rounded-2xl bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 space-y-2">
+                      <div className="inline-block p-6 rounded-2xl bg-slate-100/70 dark:bg-slate-700/70 border border-slate-200 dark:border-slate-700/60 space-y-2">
                         <div className="text-sm text-slate-500 dark:text-slate-400">Graded Marks</div>
                         <div className="text-4xl font-extrabold text-slate-900 dark:text-white">
                           {simScore} <span className="text-lg text-slate-400 dark:text-slate-500">/ {quiz.total_marks}</span>
@@ -4476,7 +4476,7 @@ function CreateQuizContent() {
                     </div>
                   ) : (
                     /* ACTIVE SIMULATION PLAY SCREEN */
-                    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-6 relative overflow-hidden shadow-xl">
+                    <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-6 relative overflow-hidden shadow-xl">
                       
                       {/* Active header with timers */}
                       <div className="flex justify-between items-center pb-4 border-b border-slate-200/80 dark:border-slate-800/80">
@@ -4570,7 +4570,7 @@ function CreateQuizContent() {
                                       className={`w-full p-4 rounded-xl border text-left font-semibold text-xs transition-all cursor-pointer flex items-center gap-3 ${
                                         isSelected
                                           ? "bg-indigo-500/15 dark:bg-indigo-500/20 border-indigo-500 text-slate-900 dark:text-white shadow-md"
-                                          : "bg-slate-100/70 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#172442] hover:text-slate-900 dark:hover:text-white"
+                                          : "bg-slate-100/70 dark:bg-slate-700/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white"
                                       }`}
                                     >
                                       <div className={`h-4.5 w-4.5 rounded-full border flex items-center justify-center shrink-0 ${
@@ -4596,7 +4596,7 @@ function CreateQuizContent() {
                                       className={`w-full p-4 rounded-xl border text-left font-semibold text-xs transition-all cursor-pointer flex items-center gap-3 ${
                                         isSelected
                                           ? "bg-indigo-500/15 dark:bg-indigo-500/20 border-indigo-500 text-slate-900 dark:text-white shadow-md"
-                                          : "bg-slate-100/70 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-[#172442]"
+                                          : "bg-slate-100/70 dark:bg-slate-700/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700"
                                       }`}
                                     >
                                       <div className={`h-4.5 w-4.5 rounded border flex items-center justify-center shrink-0 ${
@@ -4620,7 +4620,7 @@ function CreateQuizContent() {
                                   value={simAnswers[quiz.questions[simCurrentIdx].id]?.[0] || ""}
                                   onChange={(e) => setSimAnswers({ ...simAnswers, [quiz.questions[simCurrentIdx].id]: [e.target.value] })}
                                   placeholder="Type your answer text here..."
-                                  className="bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                                  className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                                 />
                               </div>
                             )}
@@ -4680,7 +4680,7 @@ function CreateQuizContent() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 md:p-12 text-center max-w-xl mx-auto space-y-8 shadow-2xl relative overflow-hidden"
+            className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 md:p-12 text-center max-w-xl mx-auto space-y-8 shadow-2xl relative overflow-hidden"
           >
             <div className="absolute -right-32 -top-32 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px] pointer-events-none" />
             <div className="absolute -left-32 -bottom-32 h-64 w-64 rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none" />
@@ -4700,7 +4700,7 @@ function CreateQuizContent() {
             </div>
 
             {/* Game PIN Box */}
-            <div className="p-6 bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-2xl space-y-3 relative z-10 max-w-sm mx-auto shadow-inner">
+            <div className="p-6 bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-2xl space-y-3 relative z-10 max-w-sm mx-auto shadow-inner">
               <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Access Game PIN</div>
               <div className="text-3xl font-black text-cyan-600 dark:text-cyan-400 font-mono tracking-wider select-all">
                 {savedQuiz.quiz_code}
@@ -4750,13 +4750,13 @@ function CreateQuizContent() {
       {/* --- Better Prompt Preview Modal --- */}
       <AnimatePresence>
         {isPreviewOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="w-[calc(100vw-2rem)] sm:max-w-2xl bg-slate-50 dark:bg-[#0a1124] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col max-h-[85vh]"
+              className="w-[calc(100vw-2rem)] sm:max-w-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col max-h-[85vh]"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-4 mb-4 select-none">
@@ -4779,12 +4779,12 @@ function CreateQuizContent() {
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     rows={6}
-                    className="w-full bg-slate-100/70 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4 text-slate-900 dark:text-white font-medium text-sm focus:border-purple-500/50 outline-none leading-relaxed"
+                    className="w-full bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4 text-slate-900 dark:text-white font-medium text-sm focus:border-purple-500/50 outline-none leading-relaxed"
                   />
                 </div>
 
                 {/* Config settings recap */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-100/80 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs select-none">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-100/80 dark:bg-slate-700/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs select-none">
                   <div>
                     <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">Difficulty</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">{difficulty}</span>
@@ -4859,13 +4859,13 @@ function CreateQuizContent() {
       {/* --- Mismatch Warning Modal --- */}
       <AnimatePresence>
         {mismatchData && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-md">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="w-[calc(100vw-2rem)] sm:max-w-md bg-slate-50 dark:bg-[#0a1124] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col"
+              className="w-[calc(100vw-2rem)] sm:max-w-md bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden flex flex-col"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-4 mb-4 select-none">
@@ -4935,7 +4935,7 @@ export default function CreateQuizPage() {
   return (
     <ProtectedRoute allowedRoles={["teacher", "admin"]}>
       <Suspense fallback={
-        <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 flex flex-col items-center justify-center min-h-[400px] shadow-2xl">
+        <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-12 flex flex-col items-center justify-center min-h-[400px] shadow-2xl">
           <div className="text-slate-800 dark:text-white text-sm font-semibold animate-pulse">Loading Quiz Workspace...</div>
         </div>
       }>

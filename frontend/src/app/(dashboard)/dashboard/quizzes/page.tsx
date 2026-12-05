@@ -137,7 +137,7 @@ function ViewModal({ quizId, onClose }: ViewModalProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -368,7 +368,7 @@ function EditModal({ quiz, onClose, onSaved }: EditModalProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -665,7 +665,7 @@ function DeleteModal({ quiz, onClose, onDeleted }: DeleteModalProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -763,7 +763,7 @@ function LiveSessionSetupDialog({ quizId, onClose, onHost }: LiveSessionSetupDia
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div

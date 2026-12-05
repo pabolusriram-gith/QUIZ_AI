@@ -25,7 +25,8 @@ export default function RootLayout({
       <body>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
+          storageKey="quizverse-theme"
           enableSystem={false}
         >
           <AuthProvider>

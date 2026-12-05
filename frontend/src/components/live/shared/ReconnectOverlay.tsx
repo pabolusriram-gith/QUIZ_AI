@@ -9,8 +9,8 @@ interface ReconnectOverlayProps {
 
 export default function ReconnectOverlay({ attempts, maxAttempts, secondsLeft }: ReconnectOverlayProps) {
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-6 animate-fade-in">
-      <div className="bg-slate-50 dark:bg-[#0a1124] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-sm w-full text-center space-y-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-6 animate-fade-in">
+      <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-8 max-w-sm w-full text-center space-y-6 shadow-2xl">
         <div className="relative h-16 w-16 mx-auto flex items-center justify-center">
           <Loader2 className="h-16 w-16 text-cyan-500 dark:text-cyan-400 animate-spin absolute" />
           <WifiOff className="h-6 w-6 text-indigo-500 dark:text-indigo-400 animate-pulse" />

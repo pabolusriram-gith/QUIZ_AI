@@ -8,7 +8,7 @@ interface ScoreCardProps {
 
 export default function ScoreCard({ score, rank }: ScoreCardProps) {
   return (
-    <div className="flex items-center gap-4 bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-3 px-4 shadow-md text-xs font-semibold select-none">
+    <div className="flex items-center gap-4 bg-slate-100/80 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70 rounded-2xl p-3 px-4 shadow-md text-xs font-semibold select-none">
       <div className="flex items-center gap-1.5 text-amber-500 dark:text-amber-400">
         <Trophy className="h-4 w-4" />
         <span>Rank: <span className="font-bold font-mono text-slate-900 dark:text-white">{rank !== null ? `#${rank}` : "--"}</span></span>

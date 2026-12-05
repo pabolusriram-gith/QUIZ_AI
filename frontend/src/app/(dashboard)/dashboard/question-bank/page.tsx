@@ -189,7 +189,7 @@ function EditModal({ question, onClose, onSaved }: EditModalProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -492,7 +492,7 @@ function DeleteModal({ question, onClose, onDeleted }: DeleteModalProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div
@@ -583,7 +583,7 @@ function DeleteAllModal({ totalCount, onClose, onDeleted }: DeleteAllModalProps)
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/80 dark:bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-900/50 dark:bg-slate-900/75 backdrop-blur-sm"
         onClick={onClose}
       />
       <motion.div

@@ -24,7 +24,7 @@ export default function StudentLobby({
   const hostName = session?.host_name || "Instructor";
 
   return (
-    <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 space-y-8 shadow-xl text-center w-full max-w-md mx-auto animate-fade-in">
+    <div className="bg-slate-50/80 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/80 rounded-3xl p-8 space-y-8 shadow-xl text-center w-full max-w-md mx-auto animate-fade-in">
       <div className="space-y-4">
         {/* Floating pulse loader */}
         <div className="h-16 w-16 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto shadow-lg relative">
@@ -44,7 +44,7 @@ export default function StudentLobby({
       </div>
 
       {/* Lobby stats */}
-      <div className="bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4.5 space-y-3.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <div className="bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 rounded-2xl p-4.5 space-y-3.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300">
         <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
           <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider">Quiz Title</span>
           <span className="text-slate-900 dark:text-white text-right max-w-[180px] truncate">{session?.quiz_title || "Interactive Live Assessment"}</span>

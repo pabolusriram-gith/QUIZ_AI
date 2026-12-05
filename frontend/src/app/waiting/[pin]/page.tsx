@@ -239,20 +239,20 @@ function WaitingRoomContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#02050c] text-white flex flex-col justify-center items-center gap-4">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center gap-4">
         <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
-        <p className="text-slate-400 text-xs font-semibold">Entering waiting room...</p>
+        <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Entering waiting room...</p>
       </div>
     );
   }
 
   if (errorMsg) {
     return (
-      <div className="relative min-h-screen bg-[#02050c] text-slate-100 flex flex-col justify-center items-center px-6 overflow-hidden">
+      <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center px-6 overflow-hidden">
         <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10" aria-hidden="true">
           <div className="absolute top-[30%] left-[20%] h-[400px] w-[400px] rounded-full bg-rose-500/5 blur-[120px]" />
         </div>
-        <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 max-w-md w-full text-center space-y-6 shadow-xl">
+        <div className="bg-slate-50/80 dark:bg-slate-800/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 max-w-md w-full text-center space-y-6 shadow-xl">
           <div className="h-12 w-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400 mx-auto">
             <ShieldAlert className="h-6 w-6" />
           </div>
@@ -272,7 +272,7 @@ function WaitingRoomContent() {
   }
 
   return (
-    <div className="relative min-h-screen bg-slate-50 dark:bg-[#060b18] text-slate-900 dark:text-slate-100 flex flex-col justify-between items-center px-6 overflow-hidden">
+    <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col justify-between items-center px-6 overflow-hidden">
       
       {/* Decorative Blur Background Panels */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10" aria-hidden="true">
@@ -298,7 +298,7 @@ function WaitingRoomContent() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-8 space-y-8 shadow-xl text-center"
+          className="bg-slate-50/80 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/80 rounded-3xl p-8 space-y-8 shadow-xl text-center"
         >
           <div className="space-y-4">
             <div className="h-16 w-16 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mx-auto shadow-lg shadow-indigo-500/5 relative">
@@ -316,7 +316,7 @@ function WaitingRoomContent() {
           </div>
 
           {/* Student Info and PIN Card */}
-          <div className="p-5 bg-slate-100/80 dark:bg-[#121c33]/85 border border-slate-200 dark:border-slate-700/60 rounded-2xl space-y-4 text-left shadow-inner">
+          <div className="p-5 bg-slate-100/80 dark:bg-slate-700/65 border border-slate-200 dark:border-slate-600/60 rounded-2xl space-y-4 text-left shadow-inner">
             <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-slate-800">
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Player Name</span>
               <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[150px]">{nickname}</span>
@@ -352,7 +352,7 @@ function WaitingRoomContent() {
           </div>
 
           {/* Tips Carousel/Card */}
-          <div className="p-4 bg-slate-100/60 dark:bg-[#121c33]/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl text-slate-600 dark:text-slate-400 text-[10px] font-medium leading-normal flex items-start gap-3">
+          <div className="p-4 bg-slate-100/60 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-700/70 rounded-2xl text-slate-600 dark:text-slate-400 text-[10px] font-medium leading-normal flex items-start gap-3">
             <Trophy className="h-4 w-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="text-left space-y-0.5">
               <span className="font-bold text-slate-800 dark:text-slate-300 block">Pro Tip</span>
@@ -369,7 +369,7 @@ function WaitingRoomContent() {
 
       {/* Synchronized Start Countdown Overlay */}
       {countdownVal !== null && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/75 backdrop-blur-md">
           <motion.div
             key={countdownVal}
             initial={{ scale: 0.3, opacity: 0 }}
@@ -413,7 +413,7 @@ function ShieldAlert(props: any) {
 export default function StudentWaitingRoomPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-slate-50 dark:bg-[#060b18] text-slate-800 dark:text-white flex flex-col justify-center items-center gap-4">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-white flex flex-col justify-center items-center gap-4">
         <Loader2 className="h-10 w-10 text-indigo-500 animate-spin" />
         <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold">Loading Live Lobby...</p>
       </div>

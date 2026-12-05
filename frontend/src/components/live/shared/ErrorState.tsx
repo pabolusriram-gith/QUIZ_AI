@@ -92,8 +92,8 @@ export default function ErrorState({ type, message, onAction, actionText }: Erro
   const details = getErrorDetails();
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center max-w-md mx-auto min-h-[300px] space-y-6 bg-slate-50/80 dark:bg-[#0c1427]/85 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl backdrop-blur-md shadow-xl">
-      <div className="p-4 rounded-full bg-slate-100 dark:bg-[#121c33] border border-slate-200 dark:border-slate-700/60 flex items-center justify-center">
+    <div className="flex flex-col items-center justify-center p-8 text-center max-w-md mx-auto min-h-[300px] space-y-6 bg-slate-50/80 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-3xl backdrop-blur-md shadow-xl">
+      <div className="p-4 rounded-full bg-slate-100 dark:bg-slate-700/70 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center">
         {details.icon}
       </div>
       <div className="space-y-2">

@@ -67,7 +67,7 @@ export default function StudentResults({ pin, nickname, results, onGoHome }: Stu
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-6 animate-fade-in">
-      <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-8 shadow-xl text-center">
+      <div className="bg-slate-50/80 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/80 rounded-3xl p-6 md:p-8 space-y-8 shadow-xl text-center">
         <div className="space-y-3">
           <div className="h-16 w-16 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 dark:text-amber-400 mx-auto animate-pulse">
             <Trophy className="h-8 w-8" />
@@ -81,21 +81,21 @@ export default function StudentResults({ pin, nickname, results, onGoHome }: Stu
         {/* Main score metrics */}
         <div className="grid grid-cols-2 gap-4">
           {results?.rank ? (
-            <div className="bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4.5 text-center">
+            <div className="bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 rounded-2xl p-4.5 text-center">
               <span className="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Final Rank</span>
               <span className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-purple-500 to-indigo-500 mt-1 block">
                 {getRankEmoji(results.rank)} #{results.rank}
               </span>
             </div>
           ) : (
-            <div className="bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4.5 text-center">
+            <div className="bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 rounded-2xl p-4.5 text-center">
               <span className="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Outcome</span>
               <span className={`text-xl font-black mt-1 block ${results?.passed ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
                 {results?.passed ? "Passed" : "Completed"}
               </span>
             </div>
           )}
-          <div className="bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4.5 text-center">
+          <div className="bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 rounded-2xl p-4.5 text-center">
             <span className="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Score Earned</span>
             <span className="text-2xl font-black text-slate-900 dark:text-white mt-1 block">
               {results?.score ?? 0} <span className="text-xs text-slate-400 dark:text-slate-500 font-bold">pts</span>
@@ -104,7 +104,7 @@ export default function StudentResults({ pin, nickname, results, onGoHome }: Stu
         </div>
 
         {/* Accuracy and answer metrics list */}
-        <div className="bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-4">
+        <div className="bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 rounded-2xl p-5 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-4">
           <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2.5">
             <span className="text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider">Accuracy</span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold">{accuracyPct}%</span>
@@ -160,7 +160,7 @@ export default function StudentResults({ pin, nickname, results, onGoHome }: Stu
 
       {/* Question-by-Question Review */}
       {gradedQuestions.length > 0 && (
-        <div className="bg-slate-50/80 dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-4 shadow-xl text-left">
+        <div className="bg-slate-50/80 dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/80 rounded-3xl p-6 md:p-8 space-y-4 shadow-xl text-left">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">Question Review</h3>
           <div className="space-y-4">
             {gradedQuestions.map((q: any, idx: number) => {
@@ -169,7 +169,7 @@ export default function StudentResults({ pin, nickname, results, onGoHome }: Stu
               return (
                 <div
                   key={q.id || idx}
-                  className="p-4 rounded-2xl bg-slate-100/70 dark:bg-[#121c33]/70 border border-slate-200 dark:border-slate-700/60 space-y-3"
+                  className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/60 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">

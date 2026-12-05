@@ -131,7 +131,7 @@ export default function ParticipantTable({ participants, answeredNicknames }: Pa
           </div>
         </div>
       ) : (
-        <div className="border border-white/5 bg-slate-950/20 rounded-2xl overflow-hidden backdrop-blur-md">
+        <div className="border border-white/10 bg-slate-800/60 rounded-2xl overflow-hidden backdrop-blur-md">
           {/* Table Header */}
           <div className="grid grid-cols-12 gap-2.5 p-3.5 border-b border-white/5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider select-none bg-white/2">
             <div className="col-span-4 cursor-pointer hover:text-white" onClick={() => handleSort("nickname")}>

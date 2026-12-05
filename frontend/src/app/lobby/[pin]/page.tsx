@@ -578,7 +578,8 @@ export default function HostLobbyPage() {
   // --- RENDERING LOBBY STATE (LOBBY WAIT VIEW) ---
   if (session.status === "waiting") {
     return (
-      <div className="container mx-auto p-4 md:p-6 text-white min-h-screen space-y-6 font-sans">
+      <div className="min-h-screen bg-slate-900 text-white font-sans">
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
         <header className="flex justify-between items-center border-b border-white/5 pb-4">
           <div className="flex items-center gap-3">
             <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest block bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
@@ -603,6 +604,7 @@ export default function HostLobbyPage() {
           onToggleLateJoin={handleToggleLateJoin}
           lateJoinPending={actionPending.latejoin}
         />
+        </div>
       </div>
     );
   }
@@ -611,7 +613,7 @@ export default function HostLobbyPage() {
   if (session.status === "finished") {
     if (loadingAnalytics) {
       return (
-        <div className="min-h-screen bg-[#02050c] text-white flex flex-col justify-center items-center gap-4">
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-center items-center gap-4">
           <Loader2 className="h-10 w-10 text-indigo-400 animate-spin" />
           <p className="text-slate-400 text-xs font-semibold">Generating live quiz reports and analytics...</p>
         </div>
@@ -620,8 +622,8 @@ export default function HostLobbyPage() {
 
     if (analyticsError || !analytics) {
       return (
-        <div className="min-h-screen bg-[#02050c] text-white flex flex-col justify-center items-center gap-4 p-6 text-center">
-          <div className="max-w-md w-full bg-[#0c1427] border border-rose-500/30 rounded-2xl p-6 space-y-4">
+        <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-center items-center gap-4 p-6 text-center">
+          <div className="max-w-md w-full bg-slate-800 border border-rose-500/30 rounded-2xl p-6 space-y-4">
             <h2 className="text-lg font-bold text-white">Unable to Load Quiz Reports</h2>
             <p className="text-slate-400 text-xs">{analyticsError || "Session analytics are not available yet."}</p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -647,7 +649,8 @@ export default function HostLobbyPage() {
     const { summary, leaderboard: reportLeaderboard } = analytics;
 
     return (
-      <div className="container mx-auto p-4 md:p-6 text-white min-h-screen space-y-6 font-sans">
+      <div className="min-h-screen bg-slate-900 text-white font-sans">
+        <div className="container mx-auto p-4 md:p-6 space-y-6">
         <header className="flex flex-wrap justify-between items-center gap-4 border-b border-white/5 pb-4">
           <div className="space-y-1">
             <h1 className="text-xl md:text-2xl font-black text-white">Quiz Presentation Finished</h1>
@@ -719,6 +722,7 @@ export default function HostLobbyPage() {
             )}
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -730,7 +734,8 @@ export default function HostLobbyPage() {
   const isLastQuestion = currentQIndex + 1 >= totalQs;
 
   return (
-    <div className="container mx-auto p-4 md:p-6 text-white min-h-screen space-y-6 font-sans">
+    <div className="min-h-screen bg-slate-900 text-white font-sans">
+      <div className="container mx-auto p-4 md:p-6 space-y-6">
       {/* Header bar */}
       <header className="flex flex-wrap justify-between items-center gap-4 border-b border-white/5 pb-4">
         <div className="flex items-center gap-3">
@@ -808,6 +813,7 @@ export default function HostLobbyPage() {
             answeredNicknames={answeredPlayers}
           />
         </div>
+      </div>
       </div>
     </div>
   );

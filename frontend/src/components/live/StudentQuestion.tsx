@@ -75,7 +75,7 @@ export default function StudentQuestion({
   const isLocked = !isSoloMode && !timerStarted;
 
   return (
-    <div className="bg-white dark:bg-[#0c1427]/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-6 shadow-xl relative w-full max-w-2xl mx-auto animate-fade-in">
+    <div className="bg-white dark:bg-slate-800/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/80 rounded-3xl p-6 md:p-8 space-y-6 shadow-xl relative w-full max-w-2xl mx-auto animate-fade-in">
       {/* Top Question Header */}
       <div className="flex justify-between items-center border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
         <div className="flex items-center gap-2">
@@ -170,7 +170,7 @@ export default function StudentQuestion({
                       } ${
                         isSelected
                           ? "bg-indigo-50/80 dark:bg-indigo-500/20 border-indigo-500/60 text-slate-900 dark:text-white shadow-sm ring-2 ring-indigo-500/30"
-                          : "bg-slate-50/90 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#182645] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600"
+                          : "bg-slate-50/90 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500"
                       }`}
                     >
                       <div className={`h-5 w-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
@@ -204,7 +204,7 @@ export default function StudentQuestion({
                       } ${
                         isSelected
                           ? "bg-indigo-50/80 dark:bg-indigo-500/20 border-indigo-500/60 text-slate-900 dark:text-white shadow-sm ring-2 ring-indigo-500/30"
-                          : "bg-slate-50/90 dark:bg-[#121c33]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#182645] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600"
+                          : "bg-slate-50/90 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500"
                       }`}
                     >
                       <div className={`h-5 w-5 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
@@ -228,7 +228,7 @@ export default function StudentQuestion({
                   value={selectedAnswer[0] || ""}
                   onChange={(e) => onTextInput(e.target.value)}
                   placeholder="Type response text here..."
-                  className="bg-slate-50/90 dark:bg-[#121c33]/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
+                  className="bg-slate-50/90 dark:bg-slate-700/65 border border-slate-200 dark:border-slate-600/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-indigo-500/50"
                 />
               </div>
             )}

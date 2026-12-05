@@ -331,7 +331,7 @@ export default function VerifyEmailForm() {
                         className={`w-11 h-13 sm:w-13 sm:h-14 text-center font-mono text-xl sm:text-2xl font-extrabold rounded-xl border transition-all outline-none ${
                           digit
                             ? "bg-indigo-500/10 dark:bg-indigo-500/20 border-indigo-500 text-indigo-600 dark:text-indigo-300 shadow-sm shadow-indigo-500/20 scale-105"
-                            : "bg-slate-100/80 dark:bg-[#121c33]/85 border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-white focus:border-indigo-500/60 focus:bg-slate-100 dark:focus:bg-[#172442]"
+                            : "bg-slate-100/80 dark:bg-slate-700/70 border-slate-200 dark:border-slate-600/70 text-slate-900 dark:text-white focus:border-indigo-500/60 focus:bg-slate-100 dark:focus:bg-slate-700"
                         }`}
                       />
                     ))}
