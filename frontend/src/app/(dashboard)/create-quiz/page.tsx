@@ -240,7 +240,12 @@ function CreateQuizContent() {
   const [questionCount, setQuestionCount] = useState<number>(5);
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [bloomLevels, setBloomLevels] = useState<string[]>(["Understand", "Apply"]);
-  const [questionTypes, setQuestionTypes] = useState<string[]>(["multiple_choice"]);
+  const [questionTypes, setQuestionTypes] = useState<string[]>([
+    "multiple_choice",
+    "multiple_select",
+    "true_false",
+    "fill_in_the_blank",
+  ]);
   const [courseOutcomes, setCourseOutcomes] = useState<string>("");
   const [questionQuality, setQuestionQuality] = useState<"fast" | "balanced" | "premium">("balanced");
   const [quizStyle, setQuizStyle] = useState<string>("mixed");
@@ -747,6 +752,50 @@ function CreateQuizContent() {
     }
   };
 
+  const parsePromptIntentClient = (rawText: string): { count: number | null; types: string[] } => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return { count: null, types: [] };
+
+    let parsedCount: number | null = null;
+    const digitMatches = [
+      trimmed.match(/(?:prepare|prepapre|prep|generate|genrate|create|make|write|build|give|need|want|ask)\s+(?:me\s+|us\s+)?(\d{1,2})\b/i),
+      trimmed.match(/\b(\d{1,2})\s*(?:questions?|ques\.?|qns\.?|qs\.?|items?|problems?|mcqs?|msqs?|true[\s/\-]*false|fill[\s\-]*in[\s\-]*(?:the)?[\s\-]*blanks?|short[\s\-]*answers?)\b/i),
+    ];
+    for (const m of digitMatches) {
+      if (m && m[1]) {
+        const val = parseInt(m[1], 10);
+        if (!isNaN(val) && val >= 1 && val <= 30) {
+          parsedCount = val;
+          break;
+        }
+      }
+    }
+
+    if (parsedCount === null) {
+      const wordMap: Record<string, number> = {
+        five: 5, ten: 10, twelve: 12, fifteen: 15, twenty: 20, "twenty-five": 25, "twenty five": 25, thirty: 30,
+      };
+      const wMatch = trimmed.match(/\b(five|ten|twelve|fifteen|twenty-five|twenty five|twenty|thirty)\s+(?:questions?|ques\.?|qns\.?|items?|mcqs?|msqs?)\b/i);
+      if (wMatch && wMatch[1]) {
+        parsedCount = wordMap[wMatch[1].toLowerCase()] ?? null;
+      }
+    }
+
+    const lower = trimmed.toLowerCase();
+    const detectedTypes: string[] = [];
+    if (/\b(?:mcq|mcqs|multiple[\s\-]*choice)\b/.test(lower)) detectedTypes.push("multiple_choice");
+    if (/\b(?:msq|msqs|multiple[\s\-]*select|multi[\s\-]*select|multiple[\s\-]*correct)\b/.test(lower)) detectedTypes.push("multiple_select");
+    if (/\b(?:true[\s/\\\-]*(?:or)?[\s/\\\-]*false|true[\s/\\\-]*flase|t\s*\/\s*f)\b/.test(lower)) detectedTypes.push("true_false");
+    if (/\b(?:fill[\s\-]*in[\s\-]*(?:the)?[\s\-]*blanks?|fib|blanks?)\b/.test(lower)) detectedTypes.push("fill_in_the_blank");
+    if (/\b(?:short[\s\-]*answers?|one[\s\-]*word)\b/.test(lower)) detectedTypes.push("short_answer");
+
+    if (detectedTypes.length === 0 && /\b(?:combination|mixed\s+types?|all\s+(?:question\s+)?types?|mix\s+of)\b/.test(lower)) {
+      detectedTypes.push("multiple_choice", "multiple_select", "true_false", "fill_in_the_blank");
+    }
+
+    return { count: parsedCount, types: detectedTypes };
+  };
+
   const handleGenerateAI = async () => {
     if (sourceType === "topic" && !topic.trim()) {
       toast.error("Please enter a Topic prompt.");
@@ -762,33 +811,39 @@ function CreateQuizContent() {
     }
 
     const textToSearch = `${topic} ${customPrompt}`;
-    const countMatch = textToSearch.match(/(\d+)\s*(?:questions|mcqs|items|multiple[- ]choice)/i);
-    if (countMatch) {
-      const parsedCount = parseInt(countMatch[1], 10);
-      if (!isNaN(parsedCount)) {
-        const clampedParsed = Math.max(1, Math.min(30, parsedCount));
-        // Automatically sync the UI slider to the prompt's count if a count is specified
-        if (clampedParsed !== questionCount) {
-          setQuestionCount(clampedParsed);
-        }
+    const intent = parsePromptIntentClient(textToSearch);
+
+    let effectiveCount = questionCount;
+    if (intent.count !== null) {
+      effectiveCount = intent.count;
+      if (intent.count !== questionCount) {
+        setQuestionCount(intent.count);
       }
     }
 
-    await executeGenerateAI(questionCount);
+    let effectiveTypes = questionTypes;
+    if (intent.types.length > 0) {
+      effectiveTypes = intent.types;
+      setQuestionTypes(intent.types);
+    }
+
+    await executeGenerateAI(effectiveCount, effectiveTypes);
   };
 
-  const executeGenerateAI = async (targetCount: number) => {
+  const executeGenerateAI = async (targetCount: number, targetTypes?: string[]) => {
     if (aiLoading) return;
     setAiLoading(true);
     setGenerationError(null);
     setView("loading");
+
+    const activeTypes = targetTypes && targetTypes.length > 0 ? targetTypes : questionTypes;
 
     const formData = new FormData();
     formData.append("question_count", targetCount.toString());
     formData.append("difficulty", difficulty);
     formData.append("language", "en");
     formData.append("bloom_levels", bloomLevels.join(","));
-    formData.append("question_types", questionTypes.join(","));
+    formData.append("question_types", activeTypes.join(","));
     formData.append("provider", aiProvider);
     formData.append("model_name", aiModel);
     formData.append("question_quality", questionQuality);
@@ -877,22 +932,16 @@ function CreateQuizContent() {
       }));
 
       const generatedCode = `AI-QZ-${Math.floor(100000 + Math.random() * 900000)}`;
-      const suggestedMetadata = dataPayload.metadata;
-      
       const activeTopicFallback = sourceType === "topic" ? topic.trim() : "";
-      const finalTitle = quiz.title.trim() !== "" ? quiz.title : (suggestedMetadata?.title || (activeTopicFallback ? `AI Quiz: ${activeTopicFallback.substring(0, 40)}` : "AI Generated Assessment"));
-      const finalSubject = quiz.subject.trim() !== "" ? quiz.subject : (suggestedMetadata?.subject || (activeTopicFallback ? activeTopicFallback.substring(0, 30) : "General"));
-      const finalDescription = quiz.description.trim() !== "" ? quiz.description : (suggestedMetadata?.description || `Generated on ${new Date().toLocaleDateString()} using AI.`);
-      const finalDepartment = quiz.department.trim() !== "" ? quiz.department : (suggestedMetadata?.department || "AI Generation");
-      const finalSemester = quiz.semester.trim() !== "" ? quiz.semester : "2026";
 
+      // Keep quiz metadata empty unless user entered it manually so Quiz Details are entered by hand
       const newQuiz: QuizState = {
         ...quiz,
-        title: finalTitle,
-        description: finalDescription,
-        subject: finalSubject,
-        department: finalDepartment,
-        semester: finalSemester,
+        title: quiz.title.trim(),
+        description: quiz.description.trim(),
+        subject: quiz.subject.trim(),
+        department: quiz.department.trim(),
+        semester: quiz.semester.trim(),
         total_marks: questions.reduce((sum, q) => sum + q.marks, 0),
         quiz_code: quiz.quiz_code || generatedCode,
         ai_provider: questions[0]?.ai_provider || aiProvider,
@@ -2400,9 +2449,9 @@ function CreateQuizContent() {
                       onChange={(e) => setAiModel(e.target.value)}
                       placeholder={
                         aiProvider === "groq" 
-                          ? "e.g. openai/gpt-oss-120b" 
+                          ? "e.g. llama-3.3-70b-versatile" 
                           : aiProvider === "gemini"
-                          ? "e.g. gemini-3.5-flash-lite" 
+                          ? "e.g. gemini-2.5-flash" 
                           : "Leave blank for default"
                       }
                       className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-11 text-slate-900 dark:text-white font-medium text-sm focus:border-cyan-500/50"
@@ -2471,11 +2520,29 @@ function CreateQuizContent() {
                   </div>
 
                   {/* Question Types Checkboxes */}
-                  <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
-                    <label className="text-xs font-bold text-slate-600 dark:text-slate-400 block">Question Formats</label>
+                  <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Question Formats</label>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setQuestionTypes(["multiple_choice", "multiple_select", "true_false", "fill_in_the_blank"])}
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20 transition cursor-pointer"
+                        >
+                          Mix All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuestionTypes(["multiple_choice"])}
+                          className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300/70 transition cursor-pointer"
+                        >
+                          MCQ Only
+                        </button>
+                      </div>
+                    </div>
                     {[
-                      { id: "multiple_choice", label: "Multiple Choice" },
-                      { id: "multiple_select", label: "Multiple Select" },
+                      { id: "multiple_choice", label: "Multiple Choice (MCQ)" },
+                      { id: "multiple_select", label: "Multiple Select (MSQ)" },
                       { id: "true_false", label: "True / False" },
                       { id: "fill_in_the_blank", label: "Fill in the Blank" },
                       { id: "short_answer", label: "Short Answer" }
@@ -2552,7 +2619,7 @@ function CreateQuizContent() {
                         type="text"
                         value={quiz.title}
                         onChange={(e) => setQuiz({ ...quiz, title: e.target.value })}
-                        placeholder="Leave blank to generate automatically"
+                        placeholder="Optional — enter now or later in Quiz Details"
                         className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
                       />
                     </div>
@@ -2562,7 +2629,7 @@ function CreateQuizContent() {
                         type="text"
                         value={quiz.subject}
                         onChange={(e) => setQuiz({ ...quiz, subject: e.target.value })}
-                        placeholder="Leave blank to generate automatically"
+                        placeholder="Optional — enter now or later in Quiz Details"
                         className="bg-slate-100/70 dark:bg-slate-700/75 border border-slate-200 dark:border-slate-700/60 rounded-xl h-10 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50"
                       />
                     </div>
@@ -2571,7 +2638,7 @@ function CreateQuizContent() {
                       <textarea
                         value={quiz.description}
                         onChange={(e) => setQuiz({ ...quiz, description: e.target.value })}
-                        placeholder="Leave blank to generate automatically"
+                        placeholder="Optional — enter now or later in Quiz Details"
                         rows={2}
                         className="w-full bg-slate-100/80 dark:bg-slate-700/85 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-slate-900 dark:text-white font-medium text-xs focus:border-cyan-500/50 outline-none transition-colors resize-none"
                       />
@@ -2980,6 +3047,58 @@ function CreateQuizContent() {
                       )}
                     </div>
                   )}
+                </div>
+
+                {/* Quick Question Type Combination Picker */}
+                <div className="space-y-2.5 pt-4 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Question Format Combination</label>
+                      <p className="text-[10px] text-slate-500 font-medium">Pick any single type or a mix (MCQ, MSQ, True/False, Fill in the Blank, Short Answer).</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setQuestionTypes(["multiple_choice", "multiple_select", "true_false", "fill_in_the_blank"])}
+                      className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20 transition cursor-pointer"
+                    >
+                      Balanced Mix
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { id: "multiple_choice", label: "MCQ" },
+                      { id: "multiple_select", label: "MSQ" },
+                      { id: "true_false", label: "True / False" },
+                      { id: "fill_in_the_blank", label: "Fill in the Blank" },
+                      { id: "short_answer", label: "Short Answer" },
+                    ].map((fmt) => {
+                      const active = questionTypes.includes(fmt.id);
+                      return (
+                        <button
+                          key={fmt.id}
+                          type="button"
+                          onClick={() => {
+                            if (active) {
+                              if (questionTypes.length > 1) {
+                                setQuestionTypes(questionTypes.filter((t) => t !== fmt.id));
+                              } else {
+                                toast.error("Select at least one question format.");
+                              }
+                            } else {
+                              setQuestionTypes([...questionTypes, fmt.id]);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                            active
+                              ? "bg-indigo-600 border-indigo-500 text-white shadow-sm shadow-indigo-500/20"
+                              : "bg-slate-100/80 dark:bg-slate-700/70 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-indigo-400"
+                          }`}
+                        >
+                          {fmt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Additional instructions */}

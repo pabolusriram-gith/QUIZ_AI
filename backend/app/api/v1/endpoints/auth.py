@@ -396,7 +396,8 @@ async def log_login_event(
     db: AsyncSession,
     user_id: uuid.UUID,
     request: Request,
-    status_str: str = "success"
+    status_str: str = "success",
+    commit: bool = True
 ):
     """Log a user login event with IP, User-Agent, and status."""
     try:
@@ -411,7 +412,8 @@ async def log_login_event(
             login_at=datetime.now(timezone.utc)
         )
         db.add(history_entry)
-        await db.commit()
+        if commit:
+            await db.commit()
     except Exception as e:
         print(f"[-] Failed to log login event: {e}")
 
@@ -755,13 +757,11 @@ async def login(
             headers=unverified_headers
         )
 
-    # Update last login timestamp
+    # Update last login timestamp and log event in one single DB round-trip
     user.last_login_at = datetime.now(timezone.utc)
     db.add(user)
+    await log_login_event(db, user.id, request, "success", commit=False)
     await db.commit()
-
-    # Log successful login event
-    await log_login_event(db, user.id, request, "success")
 
     # Generate JWT access and refresh tokens with token versioning
     access_token = create_access_token(
@@ -777,7 +777,8 @@ async def login(
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
-        "token_type": "bearer"
+        "token_type": "bearer",
+        "user": user
     }
 
 

@@ -225,15 +225,16 @@ class QuestionBlueprint:
         if not avail_types:
             avail_types = ["multiple_choice"]
  
-        # 4. Map Objectives based on topic
-        clean_topic = topic.strip() if topic else "General Assessment"
+        # 4. Map Objectives based on cleaned academic topic
+        from app.core.prompt_parser import clean_topic_from_prompt
+        clean_topic = clean_topic_from_prompt(topic) if topic else "General Assessment"
         objectives = [
-            f"Core principles and definitions of {clean_topic}",
-            f"Conceptual mechanisms and properties of {clean_topic}",
-            f"Practical implementation and application scenarios of {clean_topic}",
-            f"Trade-offs, performance constraints, or analytical comparison of {clean_topic}",
-            f"Advanced debugging, error evaluation, or structural optimization of {clean_topic}",
-            f"Design patterns, architecture choices, or safety/security implications of {clean_topic}"
+            f"Core principles, definitions, and fundamental rules of {clean_topic}",
+            f"Problem solving, calculations, and direct applications in {clean_topic}",
+            f"Conceptual relationships, theorems, or properties of {clean_topic}",
+            f"Analytical comparison and classification within {clean_topic}",
+            f"Common misconceptions, edge cases, and error analysis in {clean_topic}",
+            f"Multi-step reasoning and real-world scenarios in {clean_topic}"
         ]
  
         slots = []
@@ -703,12 +704,16 @@ class PipelineCoordinator:
                 rag_ms = (time.perf_counter() - rag_start) * 1000.0
         else:
             if topic:
-                final_context = f"Topic/Context Prompt: {topic}\n"
+                from app.core.prompt_parser import clean_topic_from_prompt
+                cleaned_subject = clean_topic_from_prompt(topic)
+                final_context = f"Target Academic Subject / Topic: {cleaned_subject}\n"
             rag_ms = (time.perf_counter() - rag_start) * 1000.0
 
         try:
+            from app.core.prompt_parser import clean_topic_from_prompt
+            normalized_topic = clean_topic_from_prompt(topic) if topic else "General"
             # Step 0: Match subject profile dynamically
-            profile = SubjectProfileManager.get_profile(topic)
+            profile = SubjectProfileManager.get_profile(normalized_topic)
             subject_guidelines = profile["guidelines"]
 
             # Log request inputs
@@ -727,20 +732,18 @@ class PipelineCoordinator:
             logger.info(f"Distribution: '{question_distribution}'")
             logger.info("==========================================")
 
-            # Step 1: Calculate oversampling pool target count M
+            # Step 1: Calculate compact oversampling pool target count M
             if question_quality == "fast":
                 oversample_count = question_count
                 logger.info("Fast Quality Mode: Oversampling pool disabled to minimize latency.")
+            elif question_count <= 2:
+                oversample_count = question_count + 1
+            elif question_count <= 10:
+                oversample_count = question_count + 2
             else:
-                if question_count <= 2:
-                    oversample_count = question_count + 1
-                elif question_count <= 5:
-                    oversample_count = question_count + 2
-                elif question_count <= 10:
-                    oversample_count = question_count + 3
-                else:
-                    oversample_count = question_count + max(4, math.ceil(0.3 * question_count))
-                logger.info(f"Oversampling enabled: requesting {oversample_count} candidates for {question_count} needed slots.")
+                # For larger quizzes (e.g. 15-30), cap overhead to +3 so batches stay fast & avoid token limits
+                oversample_count = question_count + 3
+            logger.info(f"Oversampling enabled: requesting {oversample_count} candidates for {question_count} needed slots.")
 
             # Generate the Question Blueprint of size M
             blueprint = QuestionBlueprint.create_blueprint(
@@ -781,8 +784,14 @@ class PipelineCoordinator:
             system_instruction += "\nCRITICAL RESPONSE FORMAT & QUALITY RULES:\n"
             system_instruction += "1. Output ONLY the raw valid JSON object with key 'questions'. Absolutely NO leading/trailing text, explanations, or notes outside the JSON.\n"
             system_instruction += "2. Do NOT wrap the JSON in markdown code blocks. Output raw JSON text directly.\n"
-            system_instruction += "3. The text of the question stems, options, and explanations must NEVER contain meta-instructions, prompt fragments, system guidelines, or internal variables. Stems must be clean, self-contained, and ready for exams without referencing how they were generated.\n"
-            system_instruction += "4. Do NOT output any internal reasoning, draft texts, or conversational wrappers.\n\n"
+            system_instruction += "3. The text of the question stems, options, and explanations must NEVER contain meta-instructions, prompt fragments, system guidelines, or internal variables. NEVER ask meta-questions about how to write, prepare, structure, or balance exam questions or quizzes. Every question must directly test the requested academic subject matter.\n"
+            system_instruction += "4. Do NOT output any internal reasoning, draft texts, or conversational wrappers.\n"
+            system_instruction += "5. STRICT QUESTION TYPE OPTION RULES (follow the exact Type assigned to each Slot):\n"
+            system_instruction += "   - 'multiple_choice' (MCQ): EXACTLY 4 distinct options, EXACTLY 1 option with is_correct=true and 3 plausible distractors with is_correct=false.\n"
+            system_instruction += "   - 'multiple_select' (MSQ): EXACTLY 4 distinct options, 2 or 3 options with is_correct=true and remaining with is_correct=false.\n"
+            system_instruction += "   - 'true_false': A clear declarative statement. EXACTLY 2 options: {\"text\": \"True\", \"is_correct\": <bool>, \"display_order\": 0} and {\"text\": \"False\", \"is_correct\": <bool>, \"display_order\": 1}, with EXACTLY 1 true.\n"
+            system_instruction += "   - 'fill_in_the_blank': Question stem MUST contain '______' (six underscores) representing the missing term/value. 'options' MUST contain 1 to 3 short exact acceptable answers, ALL with is_correct=true.\n"
+            system_instruction += "   - 'short_answer': Concise question. 'options' MUST contain 1 to 3 acceptable concise answer phrases, ALL with is_correct=true.\n\n"
             
             system_instruction += "The JSON response must match this schema:\n"
             system_instruction += """{
@@ -825,42 +834,94 @@ Core Pedagogical Quality Rules:
             if has_document_context:
                 system_instruction += "\nCRITICAL INSTRUCTION: You are generating questions based ONLY on the provided Context Content (from the uploaded document). The style-specific example is provided ONLY to demonstrate structural/JSON format and question style, not the topic. You MUST NOT generate questions about the topic of the example (such as databases, coding, or Python) unless the Context Content is explicitly about those topics. All questions MUST be derived directly from the Context Content. If the Context Content does not contain enough information to generate the requested number of questions, generate ONLY as many high-quality questions as the Context Content actually supports. Do NOT invent facts or use external knowledge. If the content is insufficient to generate even a single question, return an empty JSON array.\n"
 
-            prompt = f"Generate exactly {oversample_count} questions in valid JSON format matching the schema {{\"questions\": [...]}} based on this exact blueprint:\n"
-            for slot in blueprint:
-                prompt += f"- Slot {slot.order_index}: Difficulty={slot.difficulty}, Bloom Level={slot.bloom_level}, Type={slot.question_type}, Target Objective='{slot.learning_objective}'\n"
-            
-            prompt += f"\nLanguage: {language}\n"
-            prompt += f"Quality Strategy: {question_quality} (Complexity target)\n"
-            if custom_prompt:
-                prompt += f"Additional instructions: {custom_prompt}\n"
-            prompt += f"\nContext Content:\n{final_context[:25000]}\n"
-            
-            if has_document_context:
-                prompt += "\nIMPORTANT: The questions MUST be based exclusively on the provided Context Content from the uploaded document. Do not use external knowledge or fall back to default subjects like Python or databases unless they are explicitly discussed in the Context Content. If there is insufficient information in the Context Content, generate only as many questions as it supports.\n"
+            def build_batch_prompt(batch_slots: List[BlueprintSlot], exclude_stems: Optional[List[str]] = None) -> str:
+                p_txt = (
+                    f"Generate exactly {len(batch_slots)} diverse subject-matter questions in valid JSON format "
+                    f"matching the schema {{\"questions\": [...]}} based on these exact slots:\n"
+                )
+                for s in batch_slots:
+                    p_txt += (
+                        f"- Slot {s.order_index}: Difficulty={s.difficulty}, Bloom Level={s.bloom_level}, "
+                        f"Type={s.question_type}, Focus='{s.learning_objective}'\n"
+                    )
+                p_txt += f"\nLanguage: {language}\n"
+                p_txt += f"Quality Strategy: {question_quality}\n"
+                if custom_prompt:
+                    p_txt += f"Additional instructions: {custom_prompt}\n"
+                if exclude_stems:
+                    p_txt += "\nDo NOT repeat or closely paraphrase any of these already-generated questions:\n"
+                    for st in exclude_stems[:25]:
+                        p_txt += f"- {st[:140]}\n"
+                p_txt += f"\nContext Content:\n{final_context[:25000]}\n"
+                if has_document_context:
+                    p_txt += "\nIMPORTANT: The questions MUST be based exclusively on the provided Context Content from the uploaded document. Do not use external knowledge or fall back to unrelated topics. If there is insufficient information in the Context Content, generate only as many questions as it supports.\n"
+                return p_txt
+
+            prompt = build_batch_prompt(blueprint)
             prompt_ms = (time.perf_counter() - prompt_start) * 1000.0
 
-            # Step 3: Call Provider
-            from app.core.ai_providers import AIProviderFactory, AIProviderError, AIProviderConfigurationError, AIProviderUnavailableError
+            # Step 3: Call Provider (chunked in parallel when oversample_count > 10 to prevent timeouts & token truncation)
+            from app.core.ai_providers import AIProviderFactory, AIProviderError, AIProviderConfigurationError, AIProviderUnavailableError, TokenUsage
             
             provider_ms = 0.0
             provider_start = time.perf_counter()
+            raw_questions: List[Dict[str, Any]] = []
+            token_usage = None
+            active_provider = provider
+            active_model = model_name or "default"
+
+            async def run_generation_batches() -> tuple[List[Dict[str, Any]], Optional[TokenUsage], str, str]:
+                prov_inst = AIProviderFactory.get_provider(provider)
+                gen_temp = 0.2 if question_quality == "fast" else 0.7
+                if len(blueprint) <= 10:
+                    res = await prov_inst.generate_questions(
+                        prompt=prompt,
+                        system_instruction=system_instruction,
+                        model_name=model_name or "",
+                        temperature=gen_temp
+                    )
+                    return res.questions, res.token_usage, (res.provider or provider), (res.model or model_name or "default")
+
+                # Split into parallel chunks of max 8 slots so large quizzes (15-30 Qs) never hit timeout or token caps
+                chunk_size = 8
+                chunks = [blueprint[i:i + chunk_size] for i in range(0, len(blueprint), chunk_size)]
+                logger.info(f"Parallel chunked AI generation: {len(blueprint)} slots split into {len(chunks)} concurrent batches.")
+                chunk_tasks = [
+                    prov_inst.generate_questions(
+                        prompt=build_batch_prompt(chunk),
+                        system_instruction=system_instruction,
+                        model_name=model_name or "",
+                        temperature=gen_temp
+                    )
+                    for chunk in chunks
+                ]
+                chunk_results = await asyncio.gather(*chunk_tasks)
+                merged_qs: List[Dict[str, Any]] = []
+                total_p_tk = 0
+                total_c_tk = 0
+                total_all_tk = 0
+                used_prov = provider
+                used_mod = model_name or "default"
+                for c_idx, c_res in enumerate(chunk_results):
+                    if c_res:
+                        used_prov = c_res.provider or used_prov
+                        used_mod = c_res.model or used_mod
+                        if c_res.token_usage:
+                            total_p_tk += c_res.token_usage.prompt_tokens
+                            total_c_tk += c_res.token_usage.completion_tokens
+                            total_all_tk += c_res.token_usage.total_tokens
+                        c_offset = c_idx * chunk_size
+                        for q_i, q_obj in enumerate(c_res.questions or []):
+                            if isinstance(q_obj, dict) and q_obj.get("order_index") is None:
+                                q_obj["order_index"] = c_offset + q_i
+                            merged_qs.append(q_obj)
+                agg_usage = TokenUsage(prompt_tokens=total_p_tk, completion_tokens=total_c_tk, total_tokens=total_all_tk) if total_all_tk > 0 else None
+                return merged_qs, agg_usage, used_prov, used_mod
+
             try:
                 ai_provider = AIProviderFactory.get_provider(provider)
                 logger.info(f"Calling generator provider: {provider}")
-                
-                # Adjust temperature based on quality mode
-                gen_temp = 0.1 if question_quality == "fast" else 0.7
-                
-                result = await ai_provider.generate_questions(
-                    prompt=prompt,
-                    system_instruction=system_instruction,
-                    model_name=model_name or "",
-                    temperature=gen_temp
-                )
-                raw_questions = result.questions
-                token_usage = result.token_usage
-                active_provider = result.provider or provider
-                active_model = result.model or (model_name or "default")
+                raw_questions, token_usage, active_provider, active_model = await run_generation_batches()
             except AIProviderConfigurationError as config_err:
                 logger.error(f"AI provider configuration error: {config_err}")
                 if settings.ENABLE_MOCK_PROVIDER:
@@ -955,9 +1016,14 @@ Core Pedagogical Quality Rules:
             total_repairs = 0
             validation_failures = 0
             
-            for q in raw_questions:
-                # Run intelligent validation repair
-                q, repairs = repair_question(q, topic=topic or "General")
+            for q_idx, q in enumerate(raw_questions):
+                if not isinstance(q, dict):
+                    validation_failures += 1
+                    continue
+                q["question_type"] = cls._normalize_question_type(q.get("question_type"), question_types[q_idx % len(question_types)])
+                # Run intelligent validation repair and per-type option normalization
+                q, repairs = repair_question(q, topic=normalized_topic or "General")
+                q = cls._structural_sanity_fix(q, None)
                 total_repairs += repairs
                 
                 is_schema, schema_err = DeterministicValidator.validate_schema(q)
@@ -1060,14 +1126,15 @@ Core Pedagogical Quality Rules:
                 too_similar = False
                 for sq in selected_questions:
                     sim_stem = DeterministicValidator.calculate_jaccard(q.get("text", ""), sq.get("text", ""))
-                    sim_obj = DeterministicValidator.calculate_jaccard(q.get("learning_objective", ""), sq.get("learning_objective", ""))
                     
-                    # Check option text duplication
-                    q_opts = [o.get("text", "").lower().strip() for o in q.get("options", [])]
-                    sq_opts = [o.get("text", "").lower().strip() for o in sq.get("options", [])]
-                    common_opts = set(q_opts) & set(sq_opts)
+                    # Check option text duplication only for multi-choice options (never penalize True/False pairs)
+                    common_opts = set()
+                    if q.get("question_type") in ("multiple_choice", "multiple_select") and sq.get("question_type") == q.get("question_type"):
+                        q_opts = [o.get("text", "").lower().strip() for o in q.get("options", [])]
+                        sq_opts = [o.get("text", "").lower().strip() for o in sq.get("options", [])]
+                        common_opts = set(q_opts) & set(sq_opts)
                     
-                    if sim_stem > cls.SIM_THRESHOLD_STEM or sim_obj > cls.SIM_THRESHOLD_OBJ or len(common_opts) > 1:
+                    if sim_stem > 0.72 or len(common_opts) > 2:
                         too_similar = True
                         break
                 
@@ -1077,128 +1144,62 @@ Core Pedagogical Quality Rules:
                     rejected_duplicates.append(q)
             similarity_ms += (time.perf_counter() - similarity_start) * 1000.0
 
-            # Step 7: Guided Iterative Regeneration for any missing slots
-            max_attempts = 0 if question_quality == "fast" else (2 if question_quality == "premium" else 1)
+            # Step 7: Batch top-up for any shortfall so full requested count (e.g. 20) is fulfilled cleanly
+            max_attempts = 0 if question_quality == "fast" else 1
             questions_regenerated = 0
             rejections_detail = []
 
-            for attempt in range(max_attempts):
-                if len(selected_questions) >= question_count:
-                    break
-                    
+            if len(selected_questions) < question_count and max_attempts > 0 and not has_document_context:
                 gap = question_count - len(selected_questions)
-                logger.info(f"Oversampling Selection Loop {attempt+1}: Gap of {gap} questions. Regenerating target slots.")
+                logger.info(f"Shortfall recovery: generating {gap} additional questions in 1 batch.")
                 missing_slots = blueprint[len(selected_questions):question_count]
-                
-                async def process_slot(slot):
-                    nonlocal questions_regenerated, provider_ms, validation_ms
-                    questions_regenerated += 1
-                    
-                    guided_prompt = f"Regenerate exactly 1 question to fit this target slot:\n"
-                    guided_prompt += f"- Slot index: {slot.order_index}\n"
-                    guided_prompt += f"- Target Difficulty: {slot.difficulty}\n"
-                    guided_prompt += f"- Target Bloom level: {slot.bloom_level}\n"
-                    guided_prompt += f"- Question Type: {slot.question_type}\n"
-                    guided_prompt += f"- Target Learning Objective: '{slot.learning_objective}'\n"
-                    guided_prompt += f"\nCRITICAL FORMAT RULE: Output ONLY a valid JSON object with key 'questions' containing an array with exactly 1 question matching the requested slot (e.g. {{\"questions\": [...]}}). Do NOT wrap inside markdown block wrappers or code fences. Absolutely NO text outside the JSON. The question stem must NEVER contain prompt words or instructions.\n"
-                    guided_prompt += f"\nCRITICAL CORRECTIVE FEEDBACK: Please address this issue specifically by writing a premium quality question. Ensure options are distinct, distractors are plausible, and explanations follow the Core Concept, Incorrect Option Analysis, and Learner Takeaway format.\n"
-                    guided_prompt += f"\nSUBJECT-SPECIFIC GUIDELINES:\n{subject_guidelines}\n"
-                    guided_prompt += f"\nContext Content:\n{final_context[:20000]}\n"
-                    
-                    try:
-                        regen_start = time.perf_counter()
-                        rep_res = await ai_provider.generate_questions(
-                            prompt=guided_prompt,
-                            system_instruction=system_instruction,
-                            model_name=model_name or "",
-                            temperature=0.8
-                        )
-                        provider_ms += (time.perf_counter() - regen_start) * 1000.0
-                        
-                        if rep_res and rep_res.questions:
-                            new_q = rep_res.questions[0]
-                            
-                            # Run intelligent validation repair
-                            new_q, repairs = repair_question(new_q, topic=topic or "General")
-                            nonlocal total_repairs
-                            total_repairs += repairs
-                            
-                            regen_val_start = time.perf_counter()
-                            is_schema, schema_err = DeterministicValidator.validate_schema(new_q)
-                            is_opts, opt_err = DeterministicValidator.validate_options(new_q)
-                            
-                            if is_schema and is_opts:
-                                # Evaluate Critic based on quality mode
-                                if question_quality == "balanced":
-                                    score = DeterministicValidator.compute_quality_score(new_q)
-                                    is_valid_q = (score >= 3.0)
-                                    validation_ms += (time.perf_counter() - regen_val_start) * 1000.0
-                                elif question_quality == "premium":
-                                    # Premium critic call
-                                    critic_start = time.perf_counter()
-                                    c_evals = await AICriticEvaluator.evaluate_questions([new_q], provider, model_name or "")
-                                    provider_ms += (time.perf_counter() - critic_start) * 1000.0
-                                    
-                                    c_eval = c_evals[0] if c_evals else {}
-                                    score = (
-                                        c_eval.get("educational_quality", 4.0) +
-                                        c_eval.get("originality", 4.0) +
-                                        c_eval.get("reasoning_depth", 4.0) +
-                                        c_eval.get("clarity", 4.0) +
-                                        c_eval.get("engagement", 4.0)
-                                    ) / 5.0
-                                    is_valid_q = (score >= 3.0)
-                                    validation_ms += (time.perf_counter() - regen_val_start) * 1000.0
-                                else:
-                                    score = 5.0
-                                    is_valid_q = True
-                                    validation_ms += (time.perf_counter() - regen_val_start) * 1000.0
-    
-                                new_q["critic_score"] = score
-                                if is_valid_q:
-                                    new_q["order_index"] = slot.order_index
-                                    new_q["ai_provider"] = rep_res.provider or provider
-                                    new_q["ai_model"] = rep_res.model or (model_name or "default")
-                                    return new_q
-                                else:
-                                    return ("quality_failed", f"Slot {slot.order_index} failed quality score threshold")
-                            else:
-                                validation_ms += (time.perf_counter() - regen_val_start) * 1000.0
-                                return ("validation_failed", f"Slot {slot.order_index} failed validation: {schema_err or opt_err}")
-                    except Exception as ex:
-                        logger.error(f"Guided slot regeneration failed for index {slot.order_index}: {ex}")
-                    return None
-
-                # Process all missing slots in parallel
-                tasks = [process_slot(slot) for slot in missing_slots]
-                results = await asyncio.gather(*tasks)
-                
-                for res in results:
-                    if res is None:
-                        continue
-                    if isinstance(res, tuple) and res[0] in ["quality_failed", "validation_failed"]:
-                        rejections_detail.append(res[1])
-                        continue
-                    
-                    # Check diversity sequentially against already selected questions
-                    new_q = res
-                    too_similar = False
-                    
-                    sim_start = time.perf_counter()
-                    for sq in selected_questions:
-                        sim_stem = DeterministicValidator.calculate_jaccard(new_q.get("text", ""), sq.get("text", ""))
-                        sim_obj = DeterministicValidator.calculate_jaccard(new_q.get("learning_objective", ""), sq.get("learning_objective", ""))
-                        if sim_stem > cls.SIM_THRESHOLD_STEM or sim_obj > cls.SIM_THRESHOLD_OBJ:
-                            too_similar = True
-                            break
-                    similarity_ms += (time.perf_counter() - sim_start) * 1000.0
-                            
-                    if not too_similar:
-                        selected_questions.append(new_q)
+                if len(missing_slots) < gap:
+                    missing_slots = QuestionBlueprint.create_blueprint(
+                        question_count=gap,
+                        difficulty=difficulty,
+                        bloom_levels=bloom_levels,
+                        question_types=question_types,
+                        topic=normalized_topic,
+                        question_distribution=question_distribution,
+                        marks_mode=marks_mode,
+                        default_marks=default_marks,
+                    )
+                try:
+                    questions_regenerated += len(missing_slots)
+                    regen_start = time.perf_counter()
+                    existing_stems = [sq.get("text", "") for sq in selected_questions]
+                    topup_prompt = build_batch_prompt(missing_slots, exclude_stems=existing_stems)
+                    rep_res = await ai_provider.generate_questions(
+                        prompt=topup_prompt,
+                        system_instruction=system_instruction,
+                        model_name=model_name or "",
+                        temperature=0.75,
+                    )
+                    provider_ms += (time.perf_counter() - regen_start) * 1000.0
+                    for new_idx, new_q in enumerate(rep_res.questions or []):
                         if len(selected_questions) >= question_count:
                             break
-                    else:
-                        rejections_detail.append(f"Regenerated slot {new_q.get('order_index')} failed: too similar to existing questions")
+                        if not isinstance(new_q, dict):
+                            continue
+                        new_q["question_type"] = cls._normalize_question_type(new_q.get("question_type"), question_types[new_idx % len(question_types)])
+                        new_q, repairs = repair_question(new_q, topic=normalized_topic or "General")
+                        new_q = cls._structural_sanity_fix(new_q, None)
+                        total_repairs += repairs
+                        is_schema, _ = DeterministicValidator.validate_schema(new_q)
+                        is_opts, _ = DeterministicValidator.validate_options(new_q)
+                        if not (is_schema and is_opts):
+                            continue
+                        too_sim = any(
+                            DeterministicValidator.calculate_jaccard(new_q.get("text", ""), sq.get("text", "")) > 0.72
+                            for sq in selected_questions
+                        )
+                        if not too_sim:
+                            new_q["critic_score"] = 4.0
+                            new_q["ai_provider"] = rep_res.provider or active_provider
+                            new_q["ai_model"] = rep_res.model or active_model
+                            selected_questions.append(new_q)
+                except Exception as topup_ex:
+                    logger.warning(f"Batch top-up generation failed: {topup_ex}")
 
             # Emergency fallback: fill remaining slots from rejected candidates
             if len(selected_questions) < question_count:
@@ -1446,6 +1447,31 @@ Generated on: {datetime.now(timezone.utc).isoformat()}
             )
             raise
 
+    _TYPE_ALIASES = {
+        "mcq": "multiple_choice",
+        "multiple choice": "multiple_choice",
+        "msq": "multiple_select",
+        "multiple select": "multiple_select",
+        "multi_select": "multiple_select",
+        "tf": "true_false",
+        "true/false": "true_false",
+        "true false": "true_false",
+        "fib": "fill_in_the_blank",
+        "fill_in_the_blanks": "fill_in_the_blank",
+        "fill in the blank": "fill_in_the_blank",
+        "fill in the blanks": "fill_in_the_blank",
+        "short answer": "short_answer",
+    }
+
+    @classmethod
+    def _normalize_question_type(cls, raw_type: Optional[str], fallback: str = "multiple_choice") -> str:
+        raw_qt = str(raw_type or "").strip().lower()
+        if raw_qt in ("multiple_choice", "multiple_select", "true_false", "fill_in_the_blank", "short_answer"):
+            return raw_qt
+        if raw_qt in cls._TYPE_ALIASES:
+            return cls._TYPE_ALIASES[raw_qt]
+        return fallback
+
     @classmethod
     def _structural_sanity_fix(cls, q: Dict[str, Any], enforce_type: Optional[str]) -> Dict[str, Any]:
         """Ensures option structure strictly matches the enforced question type.
@@ -1518,6 +1544,33 @@ Generated on: {datetime.now(timezone.utc).isoformat()}
             for i, o in enumerate(options):
                 o["display_order"] = i
             q["options"] = options
+
+        elif q_type in ("fill_in_the_blank", "short_answer"):
+            # Must contain 1..3 non-empty options with is_correct=True
+            clean_opts = [
+                {
+                    "text": str(o.get("text", "")).strip(),
+                    "is_correct": True,
+                    "display_order": idx,
+                }
+                for idx, o in enumerate(options)
+                if isinstance(o, dict) and str(o.get("text", "")).strip() and o.get("is_correct", True)
+            ]
+            if not clean_opts:
+                clean_opts = [
+                    {
+                        "text": str(o.get("text", "")).strip(),
+                        "is_correct": True,
+                        "display_order": idx,
+                    }
+                    for idx, o in enumerate(options)
+                    if isinstance(o, dict) and str(o.get("text", "")).strip()
+                ]
+            if not clean_opts and isinstance(q.get("answer"), str) and q["answer"].strip():
+                clean_opts = [{"text": q["answer"].strip(), "is_correct": True, "display_order": 0}]
+            for idx, o in enumerate(clean_opts[:3]):
+                o["display_order"] = idx
+            q["options"] = clean_opts[:3]
 
         return q
 

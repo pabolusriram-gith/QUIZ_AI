@@ -33,11 +33,10 @@ async def get_student_dashboard(
     """Retrieve quizzes grouped by status: available, completed, upcoming for student portal."""
     now = datetime.now(timezone.utc)
     
-    # 1. Fetch all published quizzes
+    # 1. Fetch all published quizzes (without loading all question rows unnecessarily)
     quizzes_query = await db.execute(
         select(Quiz)
         .where(Quiz.status == "published")
-        .options(selectinload(Quiz.questions))
     )
     all_quizzes = quizzes_query.scalars().all()
     

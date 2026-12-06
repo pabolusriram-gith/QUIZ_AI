@@ -598,10 +598,7 @@ async def read_quizzes(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
     """Retrieve quizzes. Accessible to all logged-in students, teachers, and admins with pagination, search, and filters."""
-    query = select(Quiz).options(
-        selectinload(Quiz.questions),
-        selectinload(Quiz.attempts)
-    )
+    query = select(Quiz)
     count_query = select(func.count()).select_from(Quiz)
 
     filters = []
@@ -641,18 +638,40 @@ async def read_quizzes(
     result = await db.execute(query)
     quizzes = result.scalars().all()
 
-    items = []
-    for quiz in quizzes:
-        session_result = await db.execute(
-            select(GameSession.game_pin)
+    quiz_ids = [quiz.id for quiz in quizzes]
+    q_count_map: dict = {}
+    a_count_map: dict = {}
+    pin_map: dict = {}
+
+    if quiz_ids:
+        q_counts_res = await db.execute(
+            select(Question.quiz_id, func.count(Question.id))
+            .where(Question.quiz_id.in_(quiz_ids))
+            .group_by(Question.quiz_id)
+        )
+        q_count_map = dict(q_counts_res.all())
+
+        a_counts_res = await db.execute(
+            select(QuizAttempt.quiz_id, func.count(QuizAttempt.id))
+            .where(QuizAttempt.quiz_id.in_(quiz_ids))
+            .group_by(QuizAttempt.quiz_id)
+        )
+        a_count_map = dict(a_counts_res.all())
+
+        pins_res = await db.execute(
+            select(GameSession.quiz_id, GameSession.game_pin)
             .where(
-                GameSession.quiz_id == quiz.id,
+                GameSession.quiz_id.in_(quiz_ids),
                 GameSession.status.in_([GameSessionStatus.WAITING.value, GameSessionStatus.ACTIVE.value])
             )
-            .limit(1)
+            .order_by(GameSession.created_at.desc())
         )
-        session_pin = session_result.scalar_one_or_none()
+        for q_id, g_pin in pins_res.all():
+            if q_id not in pin_map:
+                pin_map[q_id] = g_pin
 
+    items = []
+    for quiz in quizzes:
         items.append({
             "id": str(quiz.id),
             "title": quiz.title,
@@ -663,8 +682,8 @@ async def read_quizzes(
             "quiz_code": quiz.quiz_code,
             "created_at": quiz.created_at.isoformat() if quiz.created_at else None,
             "updated_at": quiz.updated_at.isoformat() if quiz.updated_at else None,
-            "question_count": len(quiz.questions),
-            "attempt_count": len(quiz.attempts),
+            "question_count": q_count_map.get(quiz.id, 0),
+            "attempt_count": a_count_map.get(quiz.id, 0),
             "total_marks": quiz.total_marks,
             "pass_percentage": quiz.pass_percentage,
             "visibility": quiz.visibility,
@@ -682,7 +701,7 @@ async def read_quizzes(
             "randomize_options": quiz.randomize_options,
             "available_from": quiz.available_from.isoformat() if quiz.available_from else None,
             "available_until": quiz.available_until.isoformat() if quiz.available_until else None,
-            "game_session_pin": session_pin
+            "game_session_pin": pin_map.get(quiz.id)
         })
 
     return {"total": total, "items": items}
@@ -1337,19 +1356,17 @@ async def get_teacher_dashboard(
 ) -> Any:
     """Retrieve dynamic aggregated statistics, activity history, and monthly performance data for the teacher dashboard."""
     from datetime import timezone, datetime as dt_pkg
+    from sqlalchemy import case
     
-    # 1. Quizzes count created by this teacher (distinguishing Manual vs AI-generated)
-    manual_count_query = await db.execute(
-        select(func.count(Quiz.id)).where(Quiz.created_by_id == current_user.id, Quiz.generated_by_ai == False)
+    # 1. Aggregate Manual vs AI quiz counts + total questions + total plays cleanly
+    quiz_counts_res = await db.execute(
+        select(
+            func.coalesce(func.sum(case((Quiz.generated_by_ai == False, 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Quiz.generated_by_ai == True, 1), else_=0)), 0),
+        ).where(Quiz.created_by_id == current_user.id)
     )
-    manual_count = manual_count_query.scalar() or 0
+    manual_count, ai_count = quiz_counts_res.one()
 
-    ai_count_query = await db.execute(
-        select(func.count(Quiz.id)).where(Quiz.created_by_id == current_user.id, Quiz.generated_by_ai == True)
-    )
-    ai_count = ai_count_query.scalar() or 0
-
-    # 2. Total questions count belonging to quizzes created by this teacher
     questions_count_query = await db.execute(
         select(func.count(Question.id))
         .join(Quiz, Question.quiz_id == Quiz.id)
@@ -1357,7 +1374,6 @@ async def get_teacher_dashboard(
     )
     questions_count = questions_count_query.scalar() or 0
 
-    # 3. Total plays (completed attempts) across quizzes created by this teacher
     plays_count_query = await db.execute(
         select(func.count(QuizAttempt.id))
         .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
@@ -1365,7 +1381,7 @@ async def get_teacher_dashboard(
     )
     plays_count = plays_count_query.scalar() or 0
 
-    # 4. Monthly performance data for the past 6 months (Jan to Dec format)
+    # 2. Monthly performance data for the past 6 months
     now = dt_pkg.now(timezone.utc)
     months = []
     for i in range(5, -1, -1):
@@ -1390,10 +1406,8 @@ async def get_teacher_dashboard(
         select(Quiz.created_at, Quiz.generated_by_ai)
         .where(Quiz.created_by_id == current_user.id, Quiz.created_at >= start_date)
     )
-    quizzes_rows = quizzes_query.all()
-    for created_at, generated_by_ai in quizzes_rows:
+    for created_at, generated_by_ai in quizzes_query.all():
         if created_at:
-            # Normalize created_at timezone
             c_at = created_at.replace(tzinfo=timezone.utc) if created_at.tzinfo is None else created_at.astimezone(timezone.utc)
             key = (c_at.year, c_at.month)
             if key in performance_map:
@@ -1407,8 +1421,7 @@ async def get_teacher_dashboard(
         .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
         .where(Quiz.created_by_id == current_user.id, QuizAttempt.completed_at >= start_date)
     )
-    attempts_rows = attempts_query.all()
-    for (completed_at,) in attempts_rows:
+    for (completed_at,) in attempts_query.all():
         if completed_at:
             c_at = completed_at.replace(tzinfo=timezone.utc) if completed_at.tzinfo is None else completed_at.astimezone(timezone.utc)
             key = (c_at.year, c_at.month)
@@ -1417,18 +1430,16 @@ async def get_teacher_dashboard(
                 
     performance_data = [performance_map[k] for k in sorted(performance_map.keys())]
 
-    # 5. Recent Activity combining quiz creation and student attempts
+    # 3. Recent Activity combining quiz creation and student attempts
     activities = []
     
-    # Last 5 quizzes
     recent_quizzes_query = await db.execute(
         select(Quiz)
         .where(Quiz.created_by_id == current_user.id)
         .order_by(Quiz.updated_at.desc())
         .limit(5)
     )
-    recent_quizzes = recent_quizzes_query.scalars().all()
-    for q in recent_quizzes:
+    for q in recent_quizzes_query.scalars().all():
         activities.append({
             "id": f"quiz-{q.id}",
             "type": "ai" if q.generated_by_ai else "manual",
@@ -1437,33 +1448,32 @@ async def get_teacher_dashboard(
             "status": "AI Generated" if q.generated_by_ai else "Manual Creation"
         })
         
-    # Last 5 attempts
     recent_attempts_query = await db.execute(
         select(QuizAttempt)
         .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
         .where(Quiz.created_by_id == current_user.id, QuizAttempt.completed_at != None)
-        .options(selectinload(QuizAttempt.user))
+        .options(selectinload(QuizAttempt.user), selectinload(QuizAttempt.quiz))
         .order_by(QuizAttempt.completed_at.desc())
         .limit(5)
     )
-    recent_attempts = recent_attempts_query.scalars().all()
-    for a in recent_attempts:
+    for a in recent_attempts_query.scalars().all():
+        student_name = a.user.full_name if a.user and a.user.full_name else "A student"
+        quiz_title = a.quiz.title if a.quiz else "a quiz"
         activities.append({
             "id": f"attempt-{a.id}",
             "type": "play",
-            "title": f"{a.user.full_name or 'A student'} completed '{a.quiz.title}'",
+            "title": f"{student_name} completed '{quiz_title}'",
             "timestamp": a.completed_at.isoformat() if a.completed_at else (a.started_at.isoformat() if a.started_at else ""),
             "status": f"Score: {a.percentage}%"
         })
         
-    # Sort activities by timestamp desc and keep top 5
     activities = [a for a in activities if a["timestamp"]]
     activities.sort(key=lambda x: x["timestamp"], reverse=True)
     recent_activities = activities[:5]
 
     return {
-        "manual_quizzes": manual_count,
-        "ai_quizzes": ai_count,
+        "manual_quizzes": int(manual_count or 0),
+        "ai_quizzes": int(ai_count or 0),
         "question_bank": questions_count,
         "total_plays": plays_count,
         "performance_data": performance_data,

@@ -121,9 +121,9 @@ class Settings(BaseSettings):
     AI_ENHANCE_PER_MINUTE: int = 20
 
     # AI Resilience Settings
-    GEMINI_TIMEOUT_SECONDS: int = 25
-    GROQ_TIMEOUT_SECONDS: int = 25
-    OPENAI_TIMEOUT_SECONDS: int = 20
+    GEMINI_TIMEOUT_SECONDS: int = 45
+    GROQ_TIMEOUT_SECONDS: int = 45
+    OPENAI_TIMEOUT_SECONDS: int = 30
 
     AI_MAX_RETRIES: int = 1
     AI_RETRY_BASE_DELAY_SECONDS: int = 1

@@ -7,8 +7,9 @@ from app.config.settings import settings
 # Configure async engine with pool_pre_ping for resilient cloud DB connections (Supabase)
 engine = create_async_engine(
     settings.async_database_url,
-    echo=settings.DEBUG,
+    echo=bool(settings.DEBUG and settings.ENVIRONMENT == "development"),
     pool_pre_ping=True,
+    pool_recycle=300,
     pool_size=10,
     max_overflow=20,
 )

@@ -45,19 +45,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initializeAuth = async () => {
       const token = tokenStorage.getAccessToken();
       if (token) {
+        const cachedProfile = tokenStorage.getCachedUser<UserResponse>();
+        if (cachedProfile && isMounted) {
+          // Optimistically hydrate cached profile so pages & dashboard requests start immediately
+          setCurrentUser(cachedProfile);
+          setLoading(false);
+        }
+
         try {
           const profile = await authService.getCurrentUser();
           if (isMounted) {
             setCurrentUser(profile);
+            tokenStorage.setCachedUser(profile, tokenStorage.getRememberPreference());
           }
         } catch (error: unknown) {
-          // Sanitize console logging to avoid printing raw Axios config (exposing auth headers/payload)
           const errorMsg = error instanceof Error ? error.message : String(error);
           console.error("Failed to restore session:", errorMsg);
           
           // Only clear local tokens if the server explicitly rejects them, not on network drops
           if (isMounted && isAxiosError(error) && error.response && (error.response.status === 401 || error.response.status === 403)) {
             tokenStorage.clear();
+            setCurrentUser(null);
           }
         }
       }
@@ -84,7 +92,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tokenStorage.setRefreshToken(response.access_token, rememberMe);
       }
 
-      const profile = await authService.getCurrentUser();
+      const profile = response.user || (await authService.getCurrentUser());
+      tokenStorage.setCachedUser(profile, rememberMe);
       setCurrentUser(profile);
     } catch (error) {
       tokenStorage.clear();
@@ -109,6 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Persist access token and either the custom token marker ("from_cookie") or fallback
       tokenStorage.setRefreshToken(actualRefreshToken || "from_cookie", actualRememberMe);
       const profile = await authService.getCurrentUser();
+      tokenStorage.setCachedUser(profile, actualRememberMe);
       setCurrentUser(profile);
     } catch (error) {
       tokenStorage.clear();
@@ -134,6 +144,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tokenStorage.setRefreshToken(response.access_token, remember);
       }
       const profile = await authService.getCurrentUser();
+      tokenStorage.setCachedUser(profile, remember);
       setCurrentUser(profile);
     } catch (error) {
       tokenStorage.clear();
@@ -150,6 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     try {
       const profile = await authService.getCurrentUser();
+      tokenStorage.setCachedUser(profile, tokenStorage.getRememberPreference());
       setCurrentUser(profile);
     } catch {
       setCurrentUser(null);
@@ -160,6 +172,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(true);
     try {
       const updatedUser = await authService.updateRole(newRole);
+      tokenStorage.setCachedUser(updatedUser, tokenStorage.getRememberPreference());
       setCurrentUser(updatedUser);
     } finally {
       setLoading(false);

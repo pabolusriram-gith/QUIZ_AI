@@ -5,20 +5,12 @@ class QuizStyleTemplateManager:
     TEMPLATES = {
         "mixed": {
             "name": "Mixed (Standard)",
-            "persona": "A versatile, balanced general educator testing both core theoretical concepts and direct applications.",
-            "tone": "Clear, professional, neutral, and academically direct.",
-            "question_format": "A balanced distribution of straight context questions, conceptual analysis, and simple code snippets (if technical).",
-            "difficulty_rules": "Direct scaling. Easy questions assess recall, medium questions assess application, and hard questions assess synthesis and design.",
-            "reasoning_rules": "Tests both general recall and logical application in a balanced manner.",
-            "example": """{
-  "text": "A software team needs to select a collection data structure. The requirements dictate that elements must maintain their insertion order, and elements must be lookup-able by key in O(1) average time complexity. Which data structure should they implement?",
-  "options": [
-    {"text": "LinkedHashMap", "is_correct": true, "display_order": 0},
-    {"text": "ArrayList", "is_correct": false, "display_order": 1},
-    {"text": "HashSet", "is_correct": false, "display_order": 2},
-    {"text": "LinkedList", "is_correct": false, "display_order": 3}
-  ]
-}"""
+            "persona": "A versatile, subject-matter educator testing core concepts, problem solving, and direct applications accurately for the requested subject.",
+            "tone": "Clear, academically direct, domain-accurate, and free of irrelevant meta-text.",
+            "question_format": "A balanced distribution of direct problem-solving questions, conceptual understanding, and practical applications strictly tailored to the subject.",
+            "difficulty_rules": "Direct scaling. Easy questions assess recall, medium questions assess application, and hard questions assess synthesis and multi-step reasoning.",
+            "reasoning_rules": "Tests both foundational comprehension and logical application in a balanced manner.",
+            "example": ""
         },
         "exam": {
             "name": "Exam Mode",
@@ -172,8 +164,8 @@ Adopt this professional persona and style constraint strictly during generation:
 2. TONE: {t['tone']}
 3. QUESTION FORMAT: {t['question_format']}
 4. DIFFICULTY RULES: {t['difficulty_rules']}
-5. REASONING RULES: {t['reasoning_rules']}
-6. STYLE-SPECIFIC QUESTION EXAMPLE:
-{t['example']}
-------------------------------------------------------------"""
+5. REASONING RULES: {t['reasoning_rules']}"""
+        if t.get("example"):
+            prompt_block += f"\n6. STYLE-SPECIFIC FORMAT EXAMPLE (match format only, NEVER copy this topic):\n{t['example']}"
+        prompt_block += "\n------------------------------------------------------------"
         return prompt_block

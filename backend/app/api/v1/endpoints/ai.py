@@ -447,6 +447,20 @@ async def generate_questions(
 
     request_id = str(uuid.uuid4())
 
+    # Extract explicit count, requested formats, and clean core topic from prompt text
+    from app.core.prompt_parser import parse_prompt_intent
+    raw_combined_prompt = f"{topic or ''} {custom_prompt or ''}".strip()
+    intent = parse_prompt_intent(topic or custom_prompt or "")
+    intent_all = parse_prompt_intent(raw_combined_prompt)
+
+    effective_question_count = question_count
+    parsed_count = intent_all.get("count")
+    if isinstance(parsed_count, int) and 1 <= parsed_count <= 30 and question_count == 5:
+        effective_question_count = parsed_count
+        question_count = parsed_count
+
+    clean_subject_topic = str(intent.get("topic") or topic or "").strip()
+
     # 2. Determine execution mode and index documents (RAG Indexing Phase)
     CONTEXT_THRESHOLD = 50000
     has_document_context = bool(total_extracted_text.strip())
@@ -460,8 +474,8 @@ async def generate_questions(
             if settings.DEBUG or settings.ENVIRONMENT == "development":
                 logger.warning(f"Direct Context Mode active (Extracted length: {text_length} <= {CONTEXT_THRESHOLD})")
             final_context = f"[EXTRACTED DOCUMENT CONTENT]\n{total_extracted_text}\n"
-            if topic:
-                final_context = f"Topic/Context Prompt: {topic}\n\n" + final_context
+            if clean_subject_topic:
+                final_context = f"Subject/Topic: {clean_subject_topic}\n\n" + final_context
         else:
             # RAG MODE
             if settings.DEBUG or settings.ENVIRONMENT == "development":
@@ -472,18 +486,18 @@ async def generate_questions(
             document_names = [rag_doc_name]
             
             # Retrieve chunks for single-question regeneration if needed
-            search_query = topic or custom_prompt or "assessment questions"
+            search_query = clean_subject_topic or custom_prompt or "assessment questions"
             retrieved_chunks = await retrieval_service.retrieve_relevant_chunks(
                 db, search_query, limit=5, document_names=document_names
             )
             base_prompt = ""
-            if topic:
-                base_prompt += f"Topic/Context Prompt: {topic}\n"
+            if clean_subject_topic:
+                base_prompt += f"Subject/Topic: {clean_subject_topic}\n"
             final_context = RAGPromptBuilder.build_prompt(base_prompt, retrieved_chunks)
     else:
         # TOPIC-BASED MODE
-        if topic:
-            final_context = f"Topic/Context Prompt: {topic}\n"
+        if clean_subject_topic:
+            final_context = f"Subject/Topic: {clean_subject_topic}\n"
 
     if not has_document_context and not topic:
         raise HTTPException(
@@ -493,7 +507,10 @@ async def generate_questions(
 
     # 3. Parse input arguments and delegate to PipelineCoordinator
     q_types_list = [t.strip() for t in question_types.split(",") if t.strip()]
-    if not q_types_list:
+    prompt_detected_types = intent_all.get("question_types") or []
+    if prompt_detected_types and (not q_types_list or q_types_list == ["multiple_choice"]):
+        q_types_list = list(prompt_detected_types)
+    elif not q_types_list:
         q_types_list = ["multiple_choice"]
         
     bloom_list = [b.strip() for b in bloom_levels.split(",") if b.strip()]
@@ -503,7 +520,7 @@ async def generate_questions(
     co_list = [c.strip() for c in course_outcomes.split(",") if c.strip()] if course_outcomes else []
 
     user_id = str(current_user.id) if current_user else None
-    is_regeneration = (question_count == 1) and (existing_questions is not None or "replace this one" in (custom_prompt or ""))
+    is_regeneration = (effective_question_count == 1) and (existing_questions is not None or "replace this one" in (custom_prompt or ""))
 
     if is_regeneration:
         # Premium Regeneration Pipeline
@@ -563,12 +580,12 @@ async def generate_questions(
         # Standard quiz generation with targeted failures replacement loop
         questions = await PipelineCoordinator.generate_quiz(
             db=db,
-            question_count=question_count,
+            question_count=effective_question_count,
             difficulty=difficulty,
             language=language,
             bloom_levels=bloom_list,
             question_types=q_types_list,
-            topic=topic,
+            topic=clean_subject_topic or topic,
             course_outcomes=co_list,
             question_distribution=question_distribution,
             question_quality=question_quality,
@@ -583,8 +600,8 @@ async def generate_questions(
             default_marks=default_marks,
             user_id=user_id
         )
-        if has_document_context and len(questions) < question_count:
-            warning_msg = f"Insufficient document content. Generated {len(questions)} of {question_count} requested questions."
+        if has_document_context and len(questions) < effective_question_count:
+            warning_msg = f"Insufficient document content. Generated {len(questions)} of {effective_question_count} requested questions."
             response.headers["X-Warning"] = warning_msg
             logger.warning(warning_msg)
         user_id = str(current_user.id) if current_user else None
@@ -592,15 +609,8 @@ async def generate_questions(
             ai_metrics_service.track_user_usage(user_id, "generate", provider)
             
         if wrap_response:
-            cleaned_topic = clean_metadata_text(topic or "General Assessment")
-            metadata = {
-                "title": f"{cleaned_topic} Quiz",
-                "subject": cleaned_topic,
-                "department": "Academics",
-                "description": f"AI-generated assessment covering {cleaned_topic}."
-            }
             return {
-                "metadata": metadata,
+                "metadata": {},
                 "questions": questions
             }
         return questions
@@ -942,7 +952,7 @@ async def enhance_prompt(
             from app.core.ai_providers import execute_resilient_raw_call
             async def run_gemini():
                 genai.configure(api_key=settings.GEMINI_API_KEY)
-                gemini_model = model_name.strip() if (model_name and "gemini" in model_name.lower()) else "gemini-3.5-flash-lite"
+                gemini_model = model_name.strip() if (model_name and "gemini" in model_name.lower()) else "gemini-2.5-flash"
                 model = genai.GenerativeModel(
                     model_name=gemini_model,
                     system_instruction=system_instruction
@@ -975,7 +985,7 @@ async def enhance_prompt(
                     k in model_name.lower()
                     for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek")
                 )
-                groq_model = model_name.strip() if is_groq_model else "openai/gpt-oss-120b"
+                groq_model = model_name.strip() if is_groq_model else "llama-3.3-70b-versatile"
                 response = await client.chat.completions.create(
                     model=groq_model,
                     messages=[

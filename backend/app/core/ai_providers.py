@@ -426,32 +426,60 @@ class GeminiProvider(BaseAIProvider):
         }
         
         is_gemini_model = model_name and ("gemini" in model_name.lower())
-        chosen_model = model_name.strip() if is_gemini_model else "gemini-3.5-flash-lite"
-        model = genai.GenerativeModel(
-            model_name=chosen_model,
-            generation_config=generation_config,
-            system_instruction=system_instruction
-        )
-        
-        try:
-            start_time = time.time()
-            # Call gemini
-            response = await model.generate_content_async(prompt)
-            gen_time = int((time.time() - start_time) * 1000)
-            ai_metrics_service.increment_success("gemini")
-            ai_metrics_service.record_latency("gemini", gen_time)
-        except google.api_core.exceptions.GoogleAPICallError as e:
-            ai_metrics_service.increment_failure("gemini")
-            status_code = getattr(e, "code", None)
-            if status_code in [429, 500, 502, 503, 504]:
-                raise AIProviderUnavailableError(f"Gemini service unavailable: {e}")
-            else:
+        candidate_models = [model_name.strip()] if is_gemini_model else []
+        for fallback_model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+            if fallback_model not in candidate_models:
+                candidate_models.append(fallback_model)
+
+        response = None
+        chosen_model = candidate_models[0]
+        gen_time = 0
+        last_error: Optional[Exception] = None
+
+        for candidate in candidate_models:
+            chosen_model = candidate
+            model = genai.GenerativeModel(
+                model_name=chosen_model,
+                generation_config=generation_config,
+                system_instruction=system_instruction
+            )
+            try:
+                start_time = time.time()
+                response = await model.generate_content_async(prompt)
+                gen_time = int((time.time() - start_time) * 1000)
+                ai_metrics_service.increment_success("gemini")
+                ai_metrics_service.record_latency("gemini", gen_time)
+                last_error = None
+                break
+            except google.api_core.exceptions.GoogleAPICallError as e:
+                last_error = e
+                status_code = getattr(e, "code", None)
+                if status_code in [404, 429, 503]:
+                    logger.warning(f"Gemini model '{chosen_model}' failed ({status_code}); trying next fallback model if available.")
+                    continue
+                ai_metrics_service.increment_failure("gemini")
+                if status_code in [500, 502, 504]:
+                    raise AIProviderUnavailableError(f"Gemini service unavailable: {e}")
                 raise AIProviderConfigurationError(f"Gemini configuration error: {e}")
-        except Exception as e:
+            except Exception as e:
+                last_error = e
+                msg_low = str(e).lower()
+                if "404" in msg_low or "not found" in msg_low:
+                    logger.warning(f"Gemini model '{chosen_model}' not found; trying next fallback model.")
+                    continue
+                ai_metrics_service.increment_failure("gemini")
+                if isinstance(e, (socket.timeout, asyncio.TimeoutError)):
+                    raise AIProviderUnavailableError(f"Gemini service timed out: {e}")
+                raise e
+
+        if response is None:
             ai_metrics_service.increment_failure("gemini")
-            if isinstance(e, (socket.timeout, asyncio.TimeoutError)):
-                raise AIProviderUnavailableError(f"Gemini service timed out: {e}")
-            raise e
+            if isinstance(last_error, google.api_core.exceptions.GoogleAPICallError):
+                status_code = getattr(last_error, "code", None)
+                if status_code in [429, 500, 502, 503, 504]:
+                    raise AIProviderUnavailableError(f"Gemini service unavailable: {last_error}")
+                raise AIProviderConfigurationError(f"Gemini configuration error: {last_error}")
+            raise AIProviderUnavailableError(f"Gemini models exhausted: {last_error}")
         
         usage = None
         if hasattr(response, "usage_metadata") and response.usage_metadata:
@@ -478,7 +506,7 @@ class OpenAIProvider(BaseAIProvider):
         if not is_openai_configured():
             raise AIProviderConfigurationError("OpenAI provider disabled (API key not configured).")
 
-        from openai import AsyncOpenAI, APIError, RateLimitError, InternalServerError, APITimeoutError, APIConnectionError
+        from openai import AsyncOpenAI, APIError, RateLimitError, InternalServerError, APITimeoutError, APIConnectionError, NotFoundError
         import time
         import socket
         
@@ -539,7 +567,7 @@ class GroqProvider(BaseAIProvider):
         if not is_groq_configured():
             raise AIProviderConfigurationError("Groq provider disabled (API key not configured).")
 
-        from openai import AsyncOpenAI, APIError, RateLimitError, InternalServerError, APITimeoutError, APIConnectionError
+        from openai import AsyncOpenAI, APIError, RateLimitError, InternalServerError, APITimeoutError, APIConnectionError, NotFoundError
         import time
         import socket
         
@@ -547,36 +575,58 @@ class GroqProvider(BaseAIProvider):
             k in model_name.lower()
             for k in ("llama", "mixtral", "gemma", "qwen", "compound", "gpt", "deepseek", "allam", "orpheus")
         )
-        chosen_model = model_name.strip() if is_groq_model else "openai/gpt-oss-120b"
+        candidate_models = [model_name.strip()] if is_groq_model else []
+        for fallback_model in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"):
+            if fallback_model not in candidate_models:
+                candidate_models.append(fallback_model)
+
         client = AsyncOpenAI(
             api_key=settings.GROQ_API_KEY,
             base_url="https://api.groq.com/openai/v1"
         )
-        
-        try:
-            start_time = time.time()
-            response = await client.chat.completions.create(
-                model=chosen_model,
-                messages=[
-                    {"role": "system", "content": system_instruction},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=temperature
-            )
-            gen_time = int((time.time() - start_time) * 1000)
-            ai_metrics_service.increment_success("groq")
-            ai_metrics_service.record_latency("groq", gen_time)
-        except (RateLimitError, InternalServerError, APITimeoutError, APIConnectionError) as e:
+
+        response = None
+        chosen_model = candidate_models[0]
+        gen_time = 0
+        last_error: Optional[Exception] = None
+
+        for candidate in candidate_models:
+            chosen_model = candidate
+            try:
+                start_time = time.time()
+                response = await client.chat.completions.create(
+                    model=chosen_model,
+                    messages=[
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=temperature,
+                    max_tokens=6000,
+                )
+                gen_time = int((time.time() - start_time) * 1000)
+                ai_metrics_service.increment_success("groq")
+                ai_metrics_service.record_latency("groq", gen_time)
+                last_error = None
+                break
+            except (RateLimitError, NotFoundError) as e:
+                last_error = e
+                logger.warning(f"Groq model '{chosen_model}' failed ({e}); trying next Groq fallback model.")
+                continue
+            except (InternalServerError, APITimeoutError, APIConnectionError) as e:
+                ai_metrics_service.increment_failure("groq")
+                raise AIProviderUnavailableError(f"Groq service unavailable: {e}")
+            except APIError as e:
+                ai_metrics_service.increment_failure("groq")
+                raise AIProviderConfigurationError(f"Groq configuration error: {e}")
+            except Exception as e:
+                ai_metrics_service.increment_failure("groq")
+                if isinstance(e, (socket.timeout, asyncio.TimeoutError)):
+                    raise AIProviderUnavailableError(f"Groq service timed out: {e}")
+                raise e
+
+        if response is None:
             ai_metrics_service.increment_failure("groq")
-            raise AIProviderUnavailableError(f"Groq service unavailable: {e}")
-        except APIError as e:
-            ai_metrics_service.increment_failure("groq")
-            raise AIProviderConfigurationError(f"Groq configuration error: {e}")
-        except Exception as e:
-            ai_metrics_service.increment_failure("groq")
-            if isinstance(e, (socket.timeout, asyncio.TimeoutError)):
-                raise AIProviderUnavailableError(f"Groq service timed out: {e}")
-            raise e
+            raise AIProviderUnavailableError(f"Groq models unavailable: {last_error}")
         
         usage = None
         if response.usage:
