@@ -1358,28 +1358,28 @@ async def get_teacher_dashboard(
     from datetime import timezone, datetime as dt_pkg
     from sqlalchemy import case
     
-    # 1. Aggregate Manual vs AI quiz counts + total questions + total plays cleanly
-    quiz_counts_res = await db.execute(
-        select(
-            func.coalesce(func.sum(case((Quiz.generated_by_ai == False, 1), else_=0)), 0),
-            func.coalesce(func.sum(case((Quiz.generated_by_ai == True, 1), else_=0)), 0),
-        ).where(Quiz.created_by_id == current_user.id)
-    )
-    manual_count, ai_count = quiz_counts_res.one()
-
-    questions_count_query = await db.execute(
+    # 1. Aggregate Manual vs AI quiz counts + total questions + total plays in ONE DB round-trip
+    questions_subq = (
         select(func.count(Question.id))
         .join(Quiz, Question.quiz_id == Quiz.id)
         .where(Quiz.created_by_id == current_user.id)
+        .scalar_subquery()
     )
-    questions_count = questions_count_query.scalar() or 0
-
-    plays_count_query = await db.execute(
+    plays_subq = (
         select(func.count(QuizAttempt.id))
         .join(Quiz, QuizAttempt.quiz_id == Quiz.id)
         .where(Quiz.created_by_id == current_user.id, QuizAttempt.completed_at != None)
+        .scalar_subquery()
     )
-    plays_count = plays_count_query.scalar() or 0
+    counts_res = await db.execute(
+        select(
+            func.coalesce(func.sum(case((Quiz.generated_by_ai == False, 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Quiz.generated_by_ai == True, 1), else_=0)), 0),
+            func.coalesce(questions_subq, 0),
+            func.coalesce(plays_subq, 0),
+        ).where(Quiz.created_by_id == current_user.id)
+    )
+    manual_count, ai_count, questions_count, plays_count = counts_res.one()
 
     # 2. Monthly performance data for the past 6 months
     now = dt_pkg.now(timezone.utc)

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -14,6 +14,16 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   const { isAuthenticated, loading, currentUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [slowWakeup, setSlowWakeup] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowWakeup(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowWakeup(true), 3000);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     if (!loading) {
@@ -33,6 +43,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
         <div className="flex flex-col items-center space-y-4">
           <div className="animate-spin rounded-full h-9 w-9 border-3 border-indigo-500 border-t-transparent shadow-lg shadow-indigo-500/20" />
           <p className="text-xs font-bold text-slate-500 dark:text-slate-300 tracking-wide font-sans">Checking authorization...</p>
+          {slowWakeup && (
+            <p className="text-[11px] text-slate-400 dark:text-slate-400 max-w-xs text-center font-medium">
+              Waking up the backend server after inactivity — first connection may take ~45s.
+            </p>
+          )}
         </div>
       </div>
     );

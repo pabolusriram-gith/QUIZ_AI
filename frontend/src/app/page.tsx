@@ -25,6 +25,10 @@ export default function Home() {
 
   useEffect(() => {
     setMounted(true);
+    // Warm up Render backend immediately when visiting the landing page
+    const baseApi = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+    const keepaliveUrl = baseApi.replace(/\/api\/v1\/?$/, "") + "/keepalive";
+    fetch(keepaliveUrl, { method: "GET" }).catch(() => {});
   }, []);
 
   const toggleFaq = (index: number) => {

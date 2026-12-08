@@ -1,8 +1,9 @@
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user, get_db, invalidate_user_cache
 from app.models.user import User
 from app.schemas.user import UserResponse
 
@@ -35,9 +36,12 @@ async def update_user_role(
             detail="Role must be either 'teacher' or 'student'"
         )
     
-    current_user.role = new_role
-    db.add(current_user)
+    res = await db.execute(select(User).where(User.id == current_user.id))
+    db_user = res.scalar_one()
+    db_user.role = new_role
+    db.add(db_user)
     await db.commit()
-    await db.refresh(current_user)
-    return current_user
+    await db.refresh(db_user)
+    invalidate_user_cache(current_user.id)
+    return db_user
 

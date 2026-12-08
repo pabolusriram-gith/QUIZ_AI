@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { isAxiosError } from "axios";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -49,6 +49,13 @@ export default function RegisterForm() {
   const [apiSuccess, setApiSuccess] = useState<string | null>(null);
 
   const router = useRouter();
+
+  // Warm up backend API silently on mount
+  useEffect(() => {
+    const baseApi = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+    const keepaliveUrl = baseApi.replace(/\/api\/v1\/?$/, "") + "/keepalive";
+    fetch(keepaliveUrl, { method: "GET" }).catch(() => {});
+  }, []);
 
   // React Hook Form initialization with custom zero-dependency Zod resolver
   const {

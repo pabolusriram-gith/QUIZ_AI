@@ -4,12 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import DeclarativeBase
 from app.config.settings import settings
 
-# Configure async engine with pool_pre_ping for resilient cloud DB connections (Supabase)
+# Configure async engine with short pool_recycle to avoid stale connections without paying SELECT 1 per request
 engine = create_async_engine(
     settings.async_database_url,
     echo=bool(settings.DEBUG and settings.ENVIRONMENT == "development"),
-    pool_pre_ping=True,
-    pool_recycle=300,
+    pool_pre_ping=False,
+    pool_recycle=120,
     pool_size=10,
     max_overflow=20,
 )

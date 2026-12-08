@@ -960,6 +960,8 @@ async def reset_password(
     
     db.add(user)
     await db.commit()
+    from app.api.deps import invalidate_user_cache
+    invalidate_user_cache(user.id)
     return {"message": "Password has been reset successfully."}
 
 
@@ -983,9 +985,13 @@ async def logout_all_devices(
     db: AsyncSession = Depends(get_db)
 ) -> Any:
     """Logout from all devices by incrementing user's token version in the DB."""
-    current_user.token_version += 1
-    db.add(current_user)
+    res = await db.execute(select(User).where(User.id == current_user.id))
+    db_user = res.scalar_one()
+    db_user.token_version += 1
+    db.add(db_user)
     await db.commit()
+    from app.api.deps import invalidate_user_cache
+    invalidate_user_cache(current_user.id)
     return {"message": "Successfully logged out from all devices"}
 
 

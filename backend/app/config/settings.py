@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     # JWT Authentication Secrets
     SECRET_KEY: str = "super_secret_jwt_key_change_in_production_32bytes_min"
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     # OAuth & Base URL Settings

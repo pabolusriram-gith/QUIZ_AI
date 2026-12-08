@@ -49,8 +49,8 @@ export default function LoginForm() {
   // Warm up backend API silently on mount so Render instances wake while user types
   useEffect(() => {
     const baseApi = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
-    const healthUrl = baseApi.replace(/\/api\/v1\/?$/, "") + "/health";
-    fetch(healthUrl, { method: "GET" }).catch(() => {});
+    const keepaliveUrl = baseApi.replace(/\/api\/v1\/?$/, "") + "/keepalive";
+    fetch(keepaliveUrl, { method: "GET" }).catch(() => {});
   }, []);
 
   // Intercept error parameters from OAuth callback redirects
