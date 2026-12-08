@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.config.settings import settings
 from app.core.security import decode_token
-from app.database.session import AsyncSessionLocal
+from app.database.session import AsyncSessionLocal, get_db
 from app.models.user import User
 
 # Configure OAuth2 scheme pointing to the login route
